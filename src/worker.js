@@ -150,6 +150,21 @@ export default {
     if (url.pathname === "/api/score_quiz" && request.method === "POST") return handleScoreQuiz(request);
     if (url.pathname === "/api/doctor_ok" && request.method === "POST") return handleDoctorOk(request, env);
     if (url.pathname.startsWith("/api/")) return json({ ok: false, error: "not_found" }, 404);
-    return env.ASSETS.fetch(request);
+    const res = await env.ASSETS.fetch(request);
+    if (env.SITE_MODE !== "preview") return res;
+    // Test site: banner on every page, and keep it out of search results.
+    const out = new HTMLRewriter()
+      .on("body", {
+        element(el) {
+          el.prepend(
+            '<p style="background:#FFF4D6;margin:0;padding:8px 16px;font:600 14px system-ui">Test site. Checkout is off.</p>',
+            { html: true }
+          );
+        },
+      })
+      .transform(res);
+    const headers = new Headers(out.headers);
+    headers.set("X-Robots-Tag", "noindex, nofollow");
+    return new Response(out.body, { status: out.status, headers });
   },
 };

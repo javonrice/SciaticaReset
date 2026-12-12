@@ -1,12 +1,17 @@
-// Not deployed. Deploying needs Javon's yes (Standing rules).
-// Before first deploy: `npx wrangler d1 create sciaticareset` and paste the id below.
+// Test/preview setup (Javon, Dec 12): deploys to sciaticareset.javonhrice.workers.dev only.
+// No custom domain or route here: sciaticareset.com stays untouched until Javon says go live.
+// D1 database "sciaticareset" already exists with migrations applied.
 {
   "name": "sciaticareset",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./public", "binding": "ASSETS", "not_found_handling": "404-page" },
+  "assets": { "directory": "./public", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": true },
   "d1_databases": [
-    { "binding": "DB", "database_name": "sciaticareset", "database_id": "REPLACE_ON_FIRST_DEPLOY", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "sciaticareset", "database_id": "721b6592-c348-4e43-a8d2-d54ad8084be3", "migrations_dir": "migrations" }
   ],
+  "workers_dev": true,
+  "preview_urls": true,
+  // SITE_MODE "preview" adds a "Test site" banner and tells search engines not to index.
+  "vars": { "SITE_MODE": "preview" },
   "observability": { "enabled": true }
 }
