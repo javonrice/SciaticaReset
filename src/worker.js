@@ -2,10 +2,10 @@
 // Bindings (wrangler.jsonc): ASSETS (static files), DB (D1).
 // No secrets live in this file. Email sending (Resend) is wired later with `wrangler secret put`.
 
-import { QUESTIONS, TYPES, scoreAnswers, isComplete, redFlagRoute } from "../public/js/quiz-data.js";
+import { QUESTIONS, TYPES, RED_FLAGS, DOCTOR_CLEARANCE_TEXT, scoreAnswers, isComplete, redFlagRoute } from "../public/js/quiz-data.js";
 
 const EVENT_NAMES = new Set([
-  "page_view", "quiz_start", "question_answered", "red_flag_stop", "red_flag_clear",
+  "page_view", "quiz_start", "question_answered", "red_flag_stop", "red_flag_clear", "doctor_recheck_start", "doctor_clearance",
   "email_submitted", "result_view", "cta_click",
 ]);
 
@@ -40,7 +40,11 @@ export async function handleLead(request, env) {
   if (body.consent !== true) return json({ ok: false, error: "no_consent" }, 400);
   // Re-check the safety screen on the server: adults only, and every red flag answered exactly "no".
   if (body.age !== "yes") return json({ ok: false, error: "age_gate" }, 400);
-  if (redFlagRoute(body.flags) !== null) return json({ ok: false, error: "red_flag" }, 400);
+  const doctorCleared = body.doctorCleared === true;
+  if (redFlagRoute(body.flags, { doctorCleared }) !== null) return json({ ok: false, error: "red_flag" }, 400);
+  // Doctor-first clearance is logged with the server's timestamp and the browser's tick time.
+  const clearedAt = doctorCleared ? new Date().toISOString() : null;
+  const clearedAtClient = doctorCleared && typeof body.clearedAt === "string" ? body.clearedAt.slice(0, 40) : null;
 
   // Keep only known question ids and option ids.
   const answers = {};
@@ -54,13 +58,16 @@ export async function handleLead(request, env) {
   // so Numbers can track the Mixed share.
   const { type, addOn } = scoreAnswers(answers);
   await env.DB.prepare(
-    `INSERT INTO leads (email, type, add_on, answers, utm, consent_health_data, consent_text_version, created_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, 1, ?6, ?7)
+    `INSERT INTO leads (email, type, add_on, answers, utm, consent_health_data, consent_text_version, created_at,
+       doctor_cleared_at, doctor_cleared_at_client)
+     VALUES (?1, ?2, ?3, ?4, ?5, 1, ?6, ?7, ?8, ?9)
      ON CONFLICT(email) DO UPDATE SET type = ?2, add_on = ?3, answers = ?4, utm = ?5, consent_health_data = 1,
-       consent_text_version = ?6, updated_at = ?7`
+       consent_text_version = ?6, updated_at = ?7, doctor_cleared_at = ?8, doctor_cleared_at_client = ?9`
   )
-    .bind(email, type, addOn, JSON.stringify(answers), JSON.stringify(cleanUtm(body.utm)), "v1", new Date().toISOString())
+    .bind(email, type, addOn, JSON.stringify(answers), JSON.stringify(cleanUtm(body.utm)), "v1", new Date().toISOString(),
+      clearedAt, clearedAtClient)
     .run();
+  if (doctorCleared) await logDoctorOk(env, email, "site", clearedAtClient);
   return json({ ok: true, type, addOn, name: TYPES[type].name });
 }
 
@@ -80,6 +87,36 @@ export async function handleEvent(request, env) {
     .bind(body.name, JSON.stringify(props), JSON.stringify(cleanUtm(body.utm)), new Date().toISOString())
     .run();
   return json({ ok: true });
+}
+
+// Doctor-check return path (R11, R12). One record for the site's tick and the voice agent's log_doctor_ok.
+async function logDoctorOk(env, email, source, clientTime = null) {
+  await env.DB.prepare(
+    "INSERT INTO doctor_clearances (email, statement, source, cleared_at, cleared_at_client) VALUES (?1, ?2, ?3, ?4, ?5)"
+  )
+    .bind(email, DOCTOR_CLEARANCE_TEXT, source, new Date().toISOString(), clientTime)
+    .run();
+}
+
+// Voice agent server tool. Called only after the caller re-answers R1-R10 all "no" and confirms the statement.
+// Input: { email, flags: { R1..R10: "no" }, confirmed: true }. Needs `Authorization: Bearer <AGENT_TOKEN>`
+// (set with `wrangler secret put AGENT_TOKEN`; never committed).
+export async function handleDoctorOk(request, env) {
+  if (!env.AGENT_TOKEN || request.headers.get("authorization") !== `Bearer ${env.AGENT_TOKEN}`) {
+    return json({ ok: false, error: "unauthorized" }, 401);
+  }
+  let body;
+  try {
+    body = await readJson(request, 2048);
+  } catch {
+    return json({ ok: false, error: "bad_json" }, 400);
+  }
+  const email = String(body.email || "").trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ ok: false, error: "bad_email" }, 400);
+  if (body.confirmed !== true) return json({ ok: false, error: "not_confirmed" }, 400);
+  if (redFlagRoute(body.flags, { doctorCleared: true }) !== null) return json({ ok: false, error: "red_flag" }, 400);
+  await logDoctorOk(env, email, "voice_agent");
+  return json({ ok: true, logged: true });
 }
 
 // Shared score_quiz for the site and the ElevenLabs voice agent (server tool).
@@ -111,6 +148,7 @@ export default {
     if (url.pathname === "/api/lead" && request.method === "POST") return handleLead(request, env);
     if (url.pathname === "/api/event" && request.method === "POST") return handleEvent(request, env);
     if (url.pathname === "/api/score_quiz" && request.method === "POST") return handleScoreQuiz(request);
+    if (url.pathname === "/api/doctor_ok" && request.method === "POST") return handleDoctorOk(request, env);
     if (url.pathname.startsWith("/api/")) return json({ ok: false, error: "not_found" }, 404);
     return env.ASSETS.fetch(request);
   },

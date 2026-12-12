@@ -122,19 +122,20 @@ export const AGE_GATE = {
 
 export const RED_FLAG_INTRO = "Before anything else, a few safety questions. Just yes or no.";
 
-// Part 5. Asked one at a time, before any type question. "Not sure" counts as yes. Any yes stops the quiz.
+// Part 5 (final, CL-014). Asked one at a time, before any type question. "Not sure" follows its question's route.
 export const RED_FLAGS = [
-  { id: "R1", route: "emergency", text: "Any numbness, tingling or odd feeling in your groin, genitals, inner thighs, or around your bottom, including when you wipe?" },
-  { id: "R2", route: "emergency", text: "Any new change with peeing: trouble starting or stopping, leaking, or not feeling when your bladder is full?" },
-  { id: "R3", route: "emergency", text: "Any new change with your bowels: leaking, or not feeling or controlling when you need to go?" },
+  { id: "R1", route: "emergency", text: "Any numbness or odd feeling in your groin, genitals, inner thighs, or around your bottom? For example, toilet paper feels different when you wipe." },
+  { id: "R2", route: "emergency", text: "Any new change with peeing? For example, trouble starting or stopping, leaking, or not feeling when your bladder is full." },
+  { id: "R3", route: "emergency", text: "Any new change with your bowels? For example, leaking, or not feeling or controlling when you need to go." },
   { id: "R4", route: "emergency", text: "Any new change in sexual feeling or function?" },
-  { id: "R5", route: "emergency", text: "Pain, numbness, tingling or weakness in both legs?" },
-  { id: "R6", route: "emergency", text: "Is either leg getting weaker, or is a foot dragging or slapping?" },
+  { id: "R5", route: "emergency", text: "Pain, numbness, tingling or weakness in both legs, not just one?" },
+  { id: "R6", route: "emergency", text: "Is a leg getting weaker week to week? For example, a foot that now drags or slaps when you walk." },
   { id: "R7", route: "emergency", text: "Did this start after a serious accident or fall? Or do you have chest pain?" },
-  { id: "R8", route: "urgent", text: "Do you feel feverish, hot and cold, shivery or generally unwell? Or did severe pain start suddenly, or is it getting worse quickly?" },
+  { id: "R8", route: "urgent", text: "Do you feel feverish or generally unwell? Or did severe pain start suddenly, or is it getting worse fast?" },
   { id: "R9", route: "urgent", text: "Have you ever had cancer, lost weight without trying, or taken steroid tablets or immune-suppressing medicine for a long time?" },
   { id: "R10", route: "urgent", text: "Is the pain constant, even at night or lying still, whatever position you're in?" },
-  { id: "R11", route: "doctor_first", text: "Any numbness or weakness in your leg or foot, even if it's not getting worse?" },
+  { id: "R11", route: "doctor_first", text: "In one leg or foot, is there a patch that feels numb or dead, or where touch feels dulled? Pins and needles or tingling on their own don't count here." },
+  { id: "R12", route: "doctor_first", text: "Is one leg weaker than the other, even if it isn't getting worse? For example, that leg gives way or the foot catches on steps." },
 ];
 
 export const ROUTE_COPY = {
@@ -147,15 +148,29 @@ export const ROUTE_COPY = {
     body: "Please see a doctor today, or go to urgent care. What you've described needs checking before you start any exercise program. We won't recommend a routine or a program today. Once a doctor has checked you and says exercise is okay, you're welcome back.",
   },
   doctor_first: {
-    title: "Please see your doctor first.",
-    body: "Numbness or weakness in a leg should be checked by a doctor before you start. Please see your doctor. We won't recommend a routine or a program today.",
+    title: "Please get this checked by a doctor first.",
+    body: "A numb patch or a weaker leg should be checked by a doctor before you start. Please see your doctor. Once a doctor has checked it and says exercise is okay, come back and tick the box, and you can start.",
   },
 };
 
-// Returns null if every answer is "no", otherwise the route of the first flagged question.
+// Tingling in one leg only is not a stop (L07). Shown with the routine when the nerve question is yes.
+export const TINGLING_LINE =
+  "Tingling in one leg is common with sciatica. If it spreads, turns into numbness, or your leg gets weaker, stop and see a doctor.";
+
+// 3-tier routing (Javon, Dec 12, via Council):
+//   emergency    -> hard stop, "see a doctor now", no product.
+//   urgent       -> hard stop, "see a doctor today", no product.
+//   doctor_first -> doctor-check copy, then a return path: the person re-answers R1-R10 (all no), then ticks
+//                   "A doctor has checked this and said exercise is okay" (logged with the date). Never a dead end.
 // Any answer other than exactly "no" (yes, not sure, missing) counts as a flag.
-export function redFlagRoute(flagAnswers) {
-  const hit = RED_FLAGS.find((f) => flagAnswers?.[f.id] !== "no");
+export const DOCTOR_CLEARANCE_TEXT = "A doctor has checked this and said exercise is okay.";
+
+export function redFlagRoute(flagAnswers, { doctorCleared = false } = {}) {
+  const hit = RED_FLAGS.find((f) => {
+    if (flagAnswers?.[f.id] === "no") return false;
+    if (f.route === "doctor_first" && doctorCleared) return false;
+    return true;
+  });
   return hit ? hit.route : null;
 }
 

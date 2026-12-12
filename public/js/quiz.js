@@ -1,5 +1,5 @@
 import {
-  TYPES, QUESTIONS, AGE_GATE, RED_FLAG_INTRO, RED_FLAGS, ROUTE_COPY,
+  TYPES, QUESTIONS, AGE_GATE, RED_FLAG_INTRO, RED_FLAGS, ROUTE_COPY, DOCTOR_CLEARANCE_TEXT, TINGLING_LINE,
   redFlagRoute, scoreAnswers, isComplete,
 } from "./quiz-data.js";
 import { FINE_PRINT } from "./fineprint.js";
@@ -14,8 +14,14 @@ const STEPS = [
   ...QUESTIONS.map((q) => ({ kind: "type", ...q })),
 ];
 const TOTAL = STEPS.length + 1; // + email
+const FIRST_FLAG = STEPS.findIndex((s) => s.kind === "flag");
+const FIRST_TYPE = STEPS.findIndex((s) => s.kind === "type");
 
-const state = { i: 0, age: null, flags: {}, answers: {}, type: null };
+const fresh = () => ({ i: 0, age: null, flags: {}, answers: {}, type: null, addOn: null, recheck: false, doctorCleared: false, clearedAt: null });
+const state = fresh();
+// During the doctor-check re-check, only the emergency and urgent questions (R1-R10) are asked again.
+const skip = (step) => step?.kind === "flag" && step.route === "doctor_first" && state.recheck;
+
 const $ = (sel) => document.querySelector(sel);
 const screens = [...document.querySelectorAll("[data-screen]")];
 const utm = Object.fromEntries(
@@ -48,7 +54,10 @@ function currentAnswer(step) {
 
 function label(step) {
   if (step.kind === "age") return "Before we start";
-  if (step.kind === "flag") return `Safety check ${RED_FLAGS.findIndex((f) => f.id === step.id) + 1} of ${RED_FLAGS.length}`;
+  if (step.kind === "flag") {
+    const list = RED_FLAGS.filter((f) => !(state.recheck && f.route === "doctor_first"));
+    return `Safety check ${list.findIndex((f) => f.id === step.id) + 1} of ${list.length}`;
+  }
   return `Question ${QUESTIONS.findIndex((q) => q.id === step.id) + 1} of ${QUESTIONS.length}`;
 }
 
@@ -76,8 +85,17 @@ function render() {
 function stop(title, body, route) {
   $("#stop-title").textContent = title;
   $("#stop-body").textContent = body;
+  $("#return-path").hidden = route !== "doctor_first";
   track("red_flag_stop", { route });
   show("stop");
+}
+
+function advance() {
+  do state.i++; while (skip(STEPS[state.i]));
+  // After a doctor-check re-check passes R1-R10, ask for the tick before the type questions.
+  if (state.recheck && !state.doctorCleared && state.i === FIRST_TYPE) return showClearance();
+  if (state.i < STEPS.length) render();
+  else show("email");
 }
 
 function answer(step, value) {
@@ -86,19 +104,23 @@ function answer(step, value) {
     if (value !== "yes") return stop("Our programs are for adults.", AGE_GATE.stop, "under_18");
   } else if (step.kind === "flag") {
     state.flags[step.id] = value;
-    // "Not sure" counts as yes. Any yes ends the quiz here: no type, no routine, no product.
+    // Any yes or not sure stops here, on its question's route: emergency, urgent or doctor check.
     if (value !== "no") {
       const copy = ROUTE_COPY[step.route];
       return stop(copy.title, copy.body, step.route);
     }
-    if (step.id === RED_FLAGS.at(-1).id) track("red_flag_clear");
+    if (step.id === RED_FLAGS.at(-1).id || (state.recheck && step.id === "R10")) track("red_flag_clear");
   } else {
     state.answers[step.id] = value;
     track("question_answered", { q: step.id });
   }
-  state.i++;
-  if (state.i < STEPS.length) render();
-  else show("email");
+  advance();
+}
+
+function showClearance() {
+  $("#clear-box").checked = false;
+  $("#clear-error").hidden = true;
+  show("clearance");
 }
 
 function showResult() {
@@ -107,6 +129,7 @@ function showResult() {
   $("#result-summary").textContent = t.behaves;
   $("#result-routine").textContent = t.routine;
   $("#result-addon").hidden = !(state.addOn && state.type !== "MIXED");
+  $("#result-tingling").hidden = state.answers.nerve !== "yes";
   $("#offer-pattern").textContent = state.type === "MIXED" ? "combined pattern" : t.name;
   track("result_view", { type: state.type });
   show("result");
@@ -128,15 +151,18 @@ async function submitEmail(e) {
     err.hidden = false;
     return;
   }
-  // Belt and braces: never show a result unless the age gate and every red flag were answered "no"/"yes" correctly.
-  if (state.age !== "yes" || redFlagRoute(state.flags) || !isComplete(state.answers)) return restart();
+  // Never show a result unless the age gate and the red-flag screen were passed.
+  if (state.age !== "yes" || redFlagRoute(state.flags, { doctorCleared: state.doctorCleared }) || !isComplete(state.answers)) return restart();
   const { type, addOn } = scoreAnswers(state.answers);
   Object.assign(state, { type, addOn });
   try {
     await fetch("/api/lead", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email, consent, age: state.age, flags: state.flags, answers: state.answers, utm }),
+      body: JSON.stringify({
+        email, consent, age: state.age, flags: state.flags, answers: state.answers, utm,
+        doctorCleared: state.doctorCleared, clearedAt: state.clearedAt,
+      }),
     });
   } catch {
     // Preview without the API still shows the result.
@@ -146,7 +172,7 @@ async function submitEmail(e) {
 }
 
 function restart() {
-  Object.assign(state, { i: 0, age: null, flags: {}, answers: {}, type: null, addOn: null });
+  Object.assign(state, fresh());
   show("intro");
 }
 
@@ -159,7 +185,21 @@ document.addEventListener("click", (e) => {
     render();
   } else if (a === "back") {
     if (state.i === 0) return show("intro");
-    state.i--;
+    do state.i--; while (state.i > 0 && skip(STEPS[state.i]));
+    render();
+  } else if (a === "recheck") {
+    // Return path, step 1: re-answer R1-R10. The doctor-check answers stay on record.
+    state.recheck = true;
+    for (const f of RED_FLAGS) if (f.route !== "doctor_first") delete state.flags[f.id];
+    state.i = FIRST_FLAG;
+    track("doctor_recheck_start");
+    render();
+  } else if (a === "cleared") {
+    // Return path, step 2: the tick, logged with the date.
+    if (!$("#clear-box").checked) return ($("#clear-error").hidden = false);
+    state.doctorCleared = true;
+    state.clearedAt = new Date().toISOString();
+    track("doctor_clearance");
     render();
   } else if (a === "restart") {
     restart();
@@ -170,4 +210,6 @@ document.addEventListener("click", (e) => {
 
 $("#email-form").addEventListener("submit", submitEmail);
 document.querySelectorAll("[data-fineprint]").forEach((el) => (el.textContent = FINE_PRINT));
+$("#clear-text").textContent = DOCTOR_CLEARANCE_TEXT;
+$("#result-tingling").textContent = TINGLING_LINE;
 track("page_view");

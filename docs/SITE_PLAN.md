@@ -27,7 +27,7 @@ Quiz start → email → $47 Reset. The site's only job is to turn a click from 
 
 ## Pages
 
-1. **/ (quiz).** Headline, sub, one button, 20-second spine loop. Age gate → 11 red-flag questions, one per screen (yes / no / not sure; not sure counts as yes) → 7 questions (4 scored: where, worse with, eases with, nerve; 3 for personalising) → email with a separate unchecked health-data consent box → result. Scoring is R&P Part 4 plus Council's Mixed rule, shared with the voice agent through `test/fixtures/score_quiz_cases.json`. Built in this PR.
+1. **/ (quiz).** Headline, sub, one button, 20-second spine loop. Age gate → 12 red-flag questions, one per screen, in 3 tiers (CL-014): R1–R7 emergency and R8–R10 urgent are hard stops; R11–R12 (one-leg numb patch or weaker leg) show the doctor-check copy with a return button that re-asks R1–R10 and then logs the tick "A doctor has checked this and said exercise is okay" with the date. Not sure follows its question's route. One-leg tingling continues, with the tingling line on the result → 7 questions (4 scored: where, worse with, eases with, nerve; 3 for personalising) → email with a separate unchecked health-data consent box → result. Scoring is R&P Part 4 plus Council's Mixed rule, shared with the voice agent through `test/fixtures/score_quiz_cases.json`. Built in this PR.
 2. **Result (same page).** "Not a diagnosis" line first, pattern name, 3-minute pattern video, free routine, then the $47 Reset with the guarantee and fine print under the button. Research links. Proof section empty until real results with permission.
 3. **/checkout** → Stripe Checkout ($47 + $17 bump checkbox).
 4. **/upgrade** → $297 Rebuild one-click (or 3 × $109), guarantee conditions shown in full next to the price. "No thanks" → $29 Club offer → member area.
@@ -46,6 +46,10 @@ Quiz start → email → $47 Reset. The site's only job is to turn a click from 
 ## score_quiz endpoint (site and voice agent)
 
 `POST /api/score_quiz` with `{ "where", "worse", "eases", "nerve" }` (quiz option ids) returns `{ ok, type, addOn, name, scores }`. Bad or missing answers return 400 with the field and the allowed values. Allowed values: where `low_back | buttock | thigh | below_knee`; worse `sitting | standing | both | neither`; eases `walking | sitting | nothing`; nerve `yes | no | not_sure`. No email or identity goes to this endpoint. The red-flag screen is not part of it: the agent screens first, as the site does. The live URL exists only after Javon approves deploying.
+
+## log_doctor_ok endpoint (voice agent)
+
+`POST /api/doctor_ok` with `Authorization: Bearer <AGENT_TOKEN>` and `{ "email", "confirmed": true, "flags": { "R1": "no", … "R10": "no" } }` logs the doctor-check clearance with the date in `doctor_clearances`, the same table the site's tick writes. The token is set with `wrangler secret put AGENT_TOKEN` and never committed.
 
 ## Funnel events for Numbers
 

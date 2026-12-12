@@ -2,18 +2,18 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  QUESTIONS, RED_FLAGS, TYPES, ROUTE_COPY, scoreAnswers, redFlagRoute, isComplete,
+  QUESTIONS, RED_FLAGS, TYPES, ROUTE_COPY, TINGLING_LINE, DOCTOR_CLEARANCE_TEXT, scoreAnswers, redFlagRoute, isComplete,
 } from "../public/js/quiz-data.js";
 import { FINE_PRINT } from "../public/js/fineprint.js";
-import { handleLead, handleEvent, handleScoreQuiz } from "../src/worker.js";
+import { handleLead, handleEvent, handleScoreQuiz, handleDoctorOk } from "../src/worker.js";
 
 const base = { time_of_day: "varies", duration: "3m_1y", tried: "stretches" };
 const ans = (o) => ({ ...base, ...o });
 const allNo = Object.fromEntries(RED_FLAGS.map((f) => [f.id, "no"]));
 
-test("structure: 7 questions (4 scored), 11 red flags, 5 result types", () => {
+test("structure: 7 questions (4 scored), 12 red flags, 5 result types", () => {
   assert.deepEqual(QUESTIONS.map((q) => q.id), ["where", "worse", "eases", "nerve", "time_of_day", "duration", "tried"]);
-  assert.deepEqual(RED_FLAGS.map((f) => f.id), ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10", "R11"]);
+  assert.deepEqual(RED_FLAGS.map((f) => f.id), ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10", "R11", "R12"]);
   assert.deepEqual(Object.keys(TYPES), ["A", "B", "C", "D", "MIXED"]);
 });
 
@@ -70,22 +70,39 @@ test("A or B with nerve yes gets the C2 slider add-on; 'not sure' scores 0", () 
   assert.equal(scoreAnswers(ans({ worse: "both", eases: "nothing", where: "thigh", nerve: "not_sure" })).scores.C, 0);
 });
 
-test("red flags: all no passes; 'not sure' on R2 is an emergency; yes on R11 is doctor-first", () => {
+test("3-tier routing: not sure follows its question's route", () => {
   assert.equal(redFlagRoute(allNo), null);
-  assert.equal(redFlagRoute({ ...allNo, R2: "not_sure" }), "emergency");
-  assert.equal(redFlagRoute({ ...allNo, R11: "yes" }), "doctor_first");
-  assert.equal(redFlagRoute({ ...allNo, R9: "yes" }), "urgent");
+  for (const f of RED_FLAGS) {
+    assert.equal(redFlagRoute({ ...allNo, [f.id]: "yes" }), f.route, `${f.id} yes`);
+    assert.equal(redFlagRoute({ ...allNo, [f.id]: "not_sure" }), f.route, `${f.id} not sure`);
+  }
+  assert.deepEqual(RED_FLAGS.slice(0, 7).map((f) => f.route), Array(7).fill("emergency"));
+  assert.deepEqual(RED_FLAGS.slice(7, 10).map((f) => f.route), Array(3).fill("urgent"));
+  assert.deepEqual(RED_FLAGS.slice(10).map((f) => f.route), ["doctor_first", "doctor_first"]);
   const { R5, ...missing } = allNo;
   assert.equal(redFlagRoute(missing), "emergency", "an unanswered flag counts as a flag");
-  assert.match(ROUTE_COPY.emergency.body, /Go to the emergency room now, or call 911\. Don't drive yourself/);
-  assert.match(ROUTE_COPY.doctor_first.body, /We won't recommend a routine or a program today/);
 });
 
-test("red-flag screen covers the whole floor: any numbness, any weakness, bladder or bowel", () => {
+test("doctor check clears only R11/R12, never emergency or urgent", () => {
+  assert.equal(redFlagRoute({ ...allNo, R11: "yes", R12: "not_sure" }, { doctorCleared: true }), null);
+  assert.equal(redFlagRoute({ ...allNo, R11: "yes", R2: "yes" }, { doctorCleared: true }), "emergency");
+  assert.equal(redFlagRoute({ ...allNo, R11: "yes", R9: "not_sure" }, { doctorCleared: true }), "urgent");
+  assert.equal(DOCTOR_CLEARANCE_TEXT, "A doctor has checked this and said exercise is okay.");
+});
+
+test("Part 5 rev 10 wording, word for word", () => {
+  assert.equal(RED_FLAGS.find((f) => f.id === "R11").text, "In one leg or foot, is there a patch that feels numb or dead, or where touch feels dulled? Pins and needles or tingling on their own don't count here.");
+  assert.equal(ROUTE_COPY.doctor_first.body, "A numb patch or a weaker leg should be checked by a doctor before you start. Please see your doctor. Once a doctor has checked it and says exercise is okay, come back and tick the box, and you can start.");
+  assert.doesNotMatch(ROUTE_COPY.doctor_first.body, /usually not an emergency/);
+  assert.match(ROUTE_COPY.emergency.body, /Go to the emergency room now, or call 911\. Don't drive yourself/);
+  assert.equal(TINGLING_LINE, "Tingling in one leg is common with sciatica. If it spreads, turns into numbness, or your leg gets weaker, stop and see a doctor.");
+});
+
+test("red-flag screen covers the whole floor: numbness, weakness, bladder or bowel", () => {
   const t = RED_FLAGS.map((f) => f.text.toLowerCase());
-  assert.ok(t.some((x) => /any numbness or weakness in your leg or foot/.test(x)), "any leg or foot numbness or weakness");
+  assert.ok(t.some((x) => /patch that feels numb/.test(x)), "one-leg numbness");
+  assert.ok(t.some((x) => /one leg weaker than the other/.test(x)), "one-leg weakness, even if stable");
   assert.ok(t.some((x) => /peeing/.test(x)) && t.some((x) => /bowels/.test(x)), "bladder and bowel");
-  assert.ok(!t.some((x) => /\bnew weakness\b/.test(x)), "weakness must not be narrowed to 'new'");
 });
 
 test("customer copy has no banned phrases or mechanism claims", () => {
@@ -122,6 +139,7 @@ test("lead API: consent, age gate and red flags re-checked on the server", async
   assert.equal((await handleLead(req({ ...good, email: "nope" }), env)).status, 400);
   assert.equal((await handleLead(req({ ...good, age: "no" }), env)).status, 400);
   assert.equal((await handleLead(req({ ...good, flags: { ...allNo, R11: "yes" } }), env)).status, 400);
+  assert.equal((await handleLead(req({ ...good, flags: { ...allNo, R11: "yes", R3: "yes" }, doctorCleared: true }), env)).status, 400);
   assert.equal((await handleLead(req({ ...good, flags: { ...allNo, R2: "not_sure" } }), env)).status, 400);
   assert.equal(env.DB.rows.length, 0, "no lead stored for any rejected request");
   const r = await handleLead(req({ ...good, type: "A" }), env);
@@ -169,4 +187,27 @@ test("visible brand name is 'Sciatica Reset' (two words); domain stays sciaticar
   const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8").replace(/<!--[\s\S]*?-->/g, "");
   assert.doesNotMatch(html.replace(/sciaticareset\.com/gi, ""), /SciaticaReset/);
   assert.match(FINE_PRINT, /Sciatica Reset programs/);
+});
+
+test("doctor-cleared lead is accepted and logs a dated clearance", async () => {
+  const env = { DB: fakeDB() };
+  const r = await handleLead(req({ ...good, flags: { ...allNo, R12: "yes" }, doctorCleared: true, clearedAt: "2026-12-12T15:00:00Z" }), env);
+  assert.equal(r.status, 200);
+  const lead = env.DB.rows.find((x) => /INSERT INTO leads/.test(x.sql));
+  assert.match(lead.args[7], /^\d{4}-\d{2}-\d{2}T/);
+  const log = env.DB.rows.find((x) => /doctor_clearances/.test(x.sql));
+  assert.deepEqual(log.args.slice(0, 3), ["a@b.co", DOCTOR_CLEARANCE_TEXT, "site"]);
+});
+
+test("log_doctor_ok (voice agent) needs the token, a confirmation and clean R1-R10", async () => {
+  const env = { DB: fakeDB(), AGENT_TOKEN: "t" };
+  const call = (body, auth = "Bearer t") =>
+    handleDoctorOk(new Request("https://x/api/doctor_ok", { method: "POST", body: JSON.stringify(body), headers: { authorization: auth } }), env);
+  const flags = Object.fromEntries(RED_FLAGS.filter((f) => f.route !== "doctor_first").map((f) => [f.id, "no"]));
+  assert.equal((await call({ email: "a@b.co", confirmed: true, flags }, "Bearer nope")).status, 401);
+  assert.equal((await call({ email: "a@b.co", confirmed: false, flags })).status, 400);
+  assert.equal((await call({ email: "a@b.co", confirmed: true, flags: { ...flags, R8: "not_sure" } })).status, 400);
+  assert.equal(env.DB.rows.length, 0);
+  assert.equal((await call({ email: "A@B.co", confirmed: true, flags })).status, 200);
+  assert.deepEqual(env.DB.rows[0].args.slice(0, 3), ["a@b.co", DOCTOR_CLEARANCE_TEXT, "voice_agent"]);
 });

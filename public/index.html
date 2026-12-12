@@ -48,8 +48,23 @@
     <section class="screen stop" data-screen="stop" hidden>
       <h2 id="stop-title"></h2>
       <div class="warning"><p id="stop-body"></p></div>
+      <!-- Doctor-check return path (R11, R12). Never a dead end. -->
+      <div id="return-path" hidden>
+        <p>Already seen a doctor about this, and they said exercise is okay?</p>
+        <button class="sr-button" data-action="recheck">A doctor has checked it: continue</button>
+        <p class="fineprint">You'll answer the first 10 safety questions again, then tick a box to confirm.</p>
+      </div>
       <p class="redflag-short">Numbness, weakness, or loss of bladder or bowel control means see a doctor now.</p>
       <button class="link" data-action="restart">Start over</button>
+    </section>
+
+    <!-- Doctor-check confirmation, after re-passing R1-R10. The tick is logged with the date. -->
+    <section class="screen" data-screen="clearance" hidden>
+      <h2>One last check.</h2>
+      <label class="consent"><input type="checkbox" id="clear-box"><span id="clear-text"></span></label>
+      <p class="error" id="clear-error" role="alert" hidden>Please tick the box only if a doctor has checked this.</p>
+      <button class="sr-button big" data-action="cleared">Continue</button>
+      <p class="redflag-short">Numbness, weakness, or loss of bladder or bowel control means see a doctor now.</p>
     </section>
 
     <!-- Email gate -->
@@ -80,6 +95,7 @@
       </div>
       <p id="result-routine"></p>
       <p id="result-addon" hidden>We've also added a gentle seated nerve slider to your routine.</p>
+      <p class="stop-line" id="result-tingling" hidden></p>
       <p class="stop-line">Stop if your pain gets sharply worse or spreads further down your leg.</p>
 
       <div class="offer">
