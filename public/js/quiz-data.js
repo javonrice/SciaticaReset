@@ -109,10 +109,12 @@ export const QUESTIONS = [
 ];
 
 // Red-flag screen. Wording follows claims-and-standards.md Section 3b.
+// Floor (Standing rules): numbness, weakness, loss of bladder or bowel control. Kept broad until Javon decides drift D-013.
 // Research and Program: confirm each against NICE NG59 / NICE CKS and add source IDs.
 export const RED_FLAGS = [
   { id: "saddle", text: "Numbness or tingling in your groin, inner thighs, or around your bottom" },
-  { id: "weakness", text: "New weakness in a leg or foot, or a foot that drags or slaps" },
+  { id: "leg_numbness", text: "Any numbness in a leg or foot" },
+  { id: "weakness", text: "Any weakness in a leg or foot, or a foot that drags or slaps" },
   { id: "bladder_bowel", text: "Loss of bladder or bowel control, or trouble starting to pee" },
   { id: "both_legs", text: "Pain in both legs that is getting worse" },
   { id: "systemic", text: "Back pain with fever, unexplained weight loss, a history of cancer, or after a fall or accident" },

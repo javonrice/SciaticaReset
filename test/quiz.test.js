@@ -11,7 +11,7 @@ const pick = (o) => ({ ...base, ...o });
 test("6 questions and 5 red flags", () => {
   assert.equal(QUESTIONS.length, 6);
   assert.deepEqual(QUESTIONS.map((q) => q.id), ["where", "worse", "sit_stand", "time_of_day", "duration", "tried"]);
-  assert.equal(RED_FLAGS.length, 5);
+  assert.equal(RED_FLAGS.length, 6);
 });
 
 test("clear patterns score correctly", () => {
@@ -85,4 +85,12 @@ test("event API rejects unknown events and drops extra props", async () => {
   assert.equal((await handleEvent(req({ name: "evil" }), env)).status, 400);
   await handleEvent(req({ name: "result_view", props: { pattern: "hip", email: "x@y.z" } }), env);
   assert.equal(env.DB.rows[0].args[1], JSON.stringify({ pattern: "hip" }));
+});
+
+test("red-flag screen covers the whole floor: any numbness, any weakness, bladder or bowel", () => {
+  const t = RED_FLAGS.map((f) => f.text.toLowerCase());
+  assert.ok(t.some((x) => /^any numbness in a leg or foot/.test(x)), "any leg or foot numbness");
+  assert.ok(t.some((x) => /^any weakness in a leg or foot/.test(x)), "any leg or foot weakness");
+  assert.ok(t.some((x) => /bladder or bowel/.test(x)), "bladder or bowel");
+  assert.ok(!t.some((x) => /\bnew weakness\b/.test(x)), "weakness must not be narrowed to 'new'");
 });
