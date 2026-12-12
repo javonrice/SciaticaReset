@@ -1,0 +1,12 @@
+// Not deployed. Deploying needs Javon's yes (Standing rules).
+// Before first deploy: `npx wrangler d1 create sciaticareset` and paste the id below.
+{
+  "name": "sciaticareset",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "not_found_handling": "404-page" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "sciaticareset", "database_id": "REPLACE_ON_FIRST_DEPLOY", "migrations_dir": "migrations" }
+  ],
+  "observability": { "enabled": true }
+}

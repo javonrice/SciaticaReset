@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sciatica Reset | Find your sciatica pattern in 60 seconds</title>
+  <meta name="description" content="A 60-second quiz that matches you to a 10-minute exercise routine for how your pain behaves. Built from published clinical guidelines. Not a diagnosis.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta name="theme-color" content="#064B73">
+  <meta property="og:title" content="Find your sciatica pattern in 60 seconds">
+  <meta property="og:image" content="https://sciaticareset.com/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+  <header class="top">
+    <img src="/logo.svg" alt="Sciatica Reset" class="logo" width="180" height="40">
+  </header>
+
+  <main id="app">
+    <!-- Landing -->
+    <section class="screen" data-screen="intro">
+      <h1>Find your sciatica pattern in 60 seconds, and the 10-minute routine for it.</h1>
+      <p class="sub">60-second quiz. No equipment. Do it from bed or a chair on bad days.</p>
+      <div class="hero-loop" aria-hidden="true">
+        <!-- TODO(Video Studio): 20-second HyperFrames spine and nerve loop goes here. -->
+        <span>20-second spine animation</span>
+      </div>
+      <button class="sr-button big" data-action="start">Start the quiz</button>
+      <p class="redflag-short">Numbness, weakness, or loss of bladder or bowel control means see a doctor now.</p>
+    </section>
+
+    <!-- One question per screen: age gate, then the 11 red-flag questions, then the type questions (rendered by quiz.js). -->
+    <section class="screen" data-screen="question" hidden>
+      <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="bar"></div></div>
+      <p class="step"></p>
+      <p class="intro-line" hidden></p>
+      <h2 class="q-text"></h2>
+      <div class="options" role="group"></div>
+      <button class="link back" data-action="back">Back</button>
+    </section>
+
+    <!-- Stop screen: age gate or red flag. No email capture, no offer, no routine. -->
+    <section class="screen stop" data-screen="stop" hidden>
+      <h2 id="stop-title"></h2>
+      <div class="warning"><p id="stop-body"></p></div>
+      <!-- Doctor-check return path (R11, R12). Never a dead end. -->
+      <div id="return-path" hidden>
+        <p>Already seen a doctor about this, and they said exercise is okay?</p>
+        <button class="sr-button" data-action="recheck">A doctor has checked it: continue</button>
+        <p class="fineprint">You'll answer the first 10 safety questions again, then tick a box to confirm.</p>
+      </div>
+      <p class="redflag-short">Numbness, weakness, or loss of bladder or bowel control means see a doctor now.</p>
+      <button class="link" data-action="restart">Start over</button>
+    </section>
+
+    <!-- Doctor-check confirmation, after re-passing R1-R10. The tick is logged with the date. -->
+    <section class="screen" data-screen="clearance" hidden>
+      <h2>One last check.</h2>
+      <label class="consent"><input type="checkbox" id="clear-box"><span id="clear-text"></span></label>
+      <p class="error" id="clear-error" role="alert" hidden>Please tick the box only if a doctor has checked this.</p>
+      <button class="sr-button big" data-action="cleared">Continue</button>
+      <p class="redflag-short">Numbness, weakness, or loss of bladder or bowel control means see a doctor now.</p>
+    </section>
+
+    <!-- Email gate -->
+    <section class="screen" data-screen="email" hidden>
+      <div class="progress"><div class="bar" style="width:96%"></div></div>
+      <h2>Your result is ready.</h2>
+      <p>Where should we send your pattern and your free 10-minute routine?</p>
+      <form id="email-form" novalidate>
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+        <label class="consent">
+          <input type="checkbox" id="consent" required>
+          <span>I agree that Sciatica Reset can store my quiz answers, which include health information, to show my result and send me my routine and emails. I can unsubscribe or ask for my data to be deleted any time. <a href="/privacy" target="_blank" rel="noopener">Privacy policy</a></span>
+        </label>
+        <p class="error" id="email-error" role="alert" hidden></p>
+        <button class="sr-button big" type="submit">Show my result</button>
+      </form>
+    </section>
+
+    <!-- Result -->
+    <section class="screen" data-screen="result" hidden>
+      <p class="not-diagnosis">Your result is a pattern to help pick a routine, not a diagnosis.</p>
+      <h2 id="result-name"></h2>
+      <p id="result-summary" class="lead"></p>
+      <div class="video-slot" aria-label="Your pattern video">
+        <!-- TODO(Video Studio): 3-minute narrated HyperFrames video per type. -->
+        <span>3-minute video for your pattern: why it flares, what makes it worse, and a free routine to try now</span>
+      </div>
+      <p id="result-routine"></p>
+      <p id="result-addon" hidden>We've also added a gentle seated nerve slider to your routine.</p>
+      <p class="stop-line" id="result-tingling" hidden></p>
+      <p class="stop-line">Stop if your pain gets sharply worse or spreads further down your leg.</p>
+
+      <div class="offer">
+        <h3>The 21-Day Sciatica Reset: <span id="offer-pattern"></span></h3>
+        <ul>
+          <li>21 follow-along routines matched to your pattern</li>
+          <li>10 minutes a day, no equipment</li>
+          <li>Every routine can be done from bed or a chair on bad days</li>
+          <li>Built from published clinical guidelines, with sources listed on every routine</li>
+        </ul>
+        <p class="price"><strong>$47</strong></p>
+        <!-- Checkout is NOT live. Offer Architect owns the final stack and guarantee text; Javon approves before launch. -->
+        <button class="sr-button big" data-action="cta" disabled aria-disabled="true">Checkout opens soon</button>
+        <p class="guarantee" id="guarantee">[Guarantee text pending Offer Architect and Javon's approval]</p>
+        <p class="fineprint" data-fineprint></p>
+      </div>
+
+      <div class="research">
+        <h3>The research behind this</h3>
+        <ul>
+          <li><a href="https://www.nice.org.uk/guidance/ng59" rel="noopener" target="_blank">NICE NG59: Low back pain and sciatica in over 16s</a></li>
+          <li><a href="https://www.acponline.org/acp-newsroom/american-college-of-physicians-issues-guideline-for-treating-nonradicular-low-back-pain" rel="noopener" target="_blank">American College of Physicians, 2017 guideline</a></li>
+          <li><a href="https://pubmed.ncbi.nlm.nih.gov/34580864/" rel="noopener" target="_blank">Hayden et al., Cochrane 2021: Exercise therapy for chronic low back pain</a></li>
+          <li><a href="https://www.iasp-pain.org/resources/fact-sheets/exercise-and-chronic-low-back-pain/" rel="noopener" target="_blank">IASP fact sheet: Exercise and chronic low back pain</a></li>
+        </ul>
+      </div>
+      <!-- Real beta results go here only once we have them, with written permission. Empty until then. -->
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p class="fineprint" data-fineprint></p>
+    <p class="links"><a href="/privacy">Privacy</a> · <a href="/health-data-privacy">Consumer Health Data Privacy Policy</a> · <a href="/terms">Terms</a> · <a href="/refunds">Refunds</a> · <a href="mailto:support@sciaticareset.com">support@sciaticareset.com</a></p>
+  </footer>
+
+  <script type="module" src="/js/quiz.js"></script>
+</body>
+</html>
