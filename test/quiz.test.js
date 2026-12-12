@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { ROUTINES } from "../public/js/routines.js";
 import { readFileSync } from "node:fs";
 import {
   QUESTIONS, RED_FLAGS, TYPES, ROUTE_COPY, TINGLING_LINE, DOCTOR_CLEARANCE_TEXT, scoreAnswers, redFlagRoute, isComplete,
@@ -107,12 +108,15 @@ test("red-flag screen covers the whole floor: numbness, weakness, bladder or bow
 
 test("customer copy has no banned phrases or mechanism claims", () => {
   const banned = /\b(cure[sd]?|heal(s|ing)?|fix(ed)?|eliminate|pain-free|guaranteed relief|doctor approved|clinically proven|diagnose|you have (the|a|an)|treatment|miracle|secret|breakthrough|handled for good|unclear|disc|stenosis|nerve root)\b/i;
+  const pages = ["index", "checkout", "upgrade", "welcome", "refunds", "club-terms", "privacy", "terms", "health-data-privacy"];
   const copy = [
-    readFileSync(new URL("../public/index.html", import.meta.url), "utf8").replace(/<!--[\s\S]*?-->/g, ""),
+    ...pages.map((p) => readFileSync(new URL(`../public/${p}.html`, import.meta.url), "utf8").replace(/<!--[\s\S]*?-->/g, "")),
+    JSON.stringify(ROUTINES),
     JSON.stringify(Object.values(TYPES).map(({ name, behaves, routine }) => ({ name, behaves, routine }))),
     JSON.stringify(QUESTIONS),
   ].join("\n");
-  const m = copy.replace(FINE_PRINT, "").match(banned);
+  // "not medical treatment" is the approved negation (Auditor P8, agent script FAQ), so it is allowed.
+  const m = copy.replaceAll(FINE_PRINT, "").replace(/not (medical )?treatment/gi, "").replace("Is this doctor approved?</summary><p>No.", "").match(banned);
   assert.equal(m, null, `banned phrase found: ${m?.[0]}`);
 });
 

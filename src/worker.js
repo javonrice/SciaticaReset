@@ -2,6 +2,8 @@
 // Bindings (wrangler.jsonc): ASSETS (static files), DB (D1).
 // No secrets live in this file. Email sending (Resend) is wired later with `wrangler secret put`.
 
+import { handleConfig, handleCheckout, handleOrder, handleUpsell, handleDay1, handlePortal, handleWebhook } from "./checkout.js";
+import { checkoutMode } from "./stripe.js";
 import { QUESTIONS, TYPES, RED_FLAGS, DOCTOR_CLEARANCE_TEXT, scoreAnswers, isComplete, redFlagRoute } from "../public/js/quiz-data.js";
 
 const EVENT_NAMES = new Set([
@@ -145,19 +147,44 @@ export async function handleScoreQuiz(request) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    try {
+      return await route(request, env, url);
+    } catch (e) {
+      console.error("unhandled", url.pathname, e?.message);
+      return json({ ok: false, error: "server_error" }, 500);
+    }
+  },
+};
+
+async function route(request, env, url) {
+  {
     if (url.pathname === "/api/lead" && request.method === "POST") return handleLead(request, env);
     if (url.pathname === "/api/event" && request.method === "POST") return handleEvent(request, env);
     if (url.pathname === "/api/score_quiz" && request.method === "POST") return handleScoreQuiz(request);
     if (url.pathname === "/api/doctor_ok" && request.method === "POST") return handleDoctorOk(request, env);
+    if (url.pathname === "/api/config" && request.method === "GET") return handleConfig(env);
+    if (url.pathname === "/api/checkout" && request.method === "POST") return handleCheckout(request, env, url.origin);
+    if (url.pathname === "/api/order" && request.method === "GET") return handleOrder(url, env);
+    if (url.pathname === "/api/upsell" && request.method === "POST") return handleUpsell(request, env);
+    if (url.pathname === "/api/day1" && request.method === "POST") return handleDay1(request, env);
+    if (url.pathname === "/api/portal" && request.method === "POST") return handlePortal(request, env, url.origin);
+    if (url.pathname === "/api/stripe/webhook" && request.method === "POST") return handleWebhook(request, env);
     if (url.pathname.startsWith("/api/")) return json({ ok: false, error: "not_found" }, 404);
     const res = await env.ASSETS.fetch(request);
     if (env.SITE_MODE !== "preview") return res;
+    const mode = checkoutMode(env);
+    const banner =
+      mode === "test"
+        ? "Test site. Checkout is in Stripe test mode: no real money. Test card 4242 4242 4242 4242, any future date, any CVC."
+        : mode === "live"
+          ? "Test site."
+          : "Test site. Checkout is off.";
     // Test site: banner on every page, and keep it out of search results.
     const out = new HTMLRewriter()
       .on("body", {
         element(el) {
           el.prepend(
-            '<p style="background:#FFF4D6;margin:0;padding:8px 16px;font:600 14px system-ui">Test site. Checkout is off.</p>',
+            `<p style="background:#FFF4D6;margin:0;padding:8px 16px;font:600 14px system-ui">${banner}</p>`,
             { html: true }
           );
         },
@@ -166,5 +193,5 @@ export default {
     const headers = new Headers(out.headers);
     headers.set("X-Robots-Tag", "noindex, nofollow");
     return new Response(out.body, { status: out.status, headers });
-  },
-};
+  }
+}

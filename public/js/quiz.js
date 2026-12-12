@@ -3,21 +3,27 @@ import {
   redFlagRoute, scoreAnswers, isComplete,
 } from "./quiz-data.js";
 import { FINE_PRINT } from "./fineprint.js";
+import { routineFor, TRAFFIC_LIGHT } from "./routines.js";
+
+// Section framing (Auditor P6), so the safety checks don't feel like a wall.
+const SAFETY_FRAME = `First, ${RED_FLAGS.length} quick safety checks (about 20 seconds). Then ${QUESTIONS.length} questions about your pain. Just yes, no or not sure.`;
+const PAIN_FRAME = `Safety checks done. Now ${QUESTIONS.length} questions about your pain.`;
+void RED_FLAG_INTRO; // The voice agent reads RED_FLAG_INTRO; the site uses SAFETY_FRAME.
 
 // Order (R&P Part 4): age gate, red-flag screen, type questions, email, result.
 const STEPS = [
   { kind: "age", id: "age", text: AGE_GATE.text, options: [{ id: "yes", label: "Yes" }, { id: "no", label: "No" }] },
   ...RED_FLAGS.map((f, i) => ({
-    kind: "flag", id: f.id, route: f.route, text: f.text, intro: i === 0 ? RED_FLAG_INTRO : null,
+    kind: "flag", id: f.id, route: f.route, text: f.text, intro: i === 0 ? SAFETY_FRAME : null,
     options: [{ id: "yes", label: "Yes" }, { id: "no", label: "No" }, { id: "not_sure", label: "Not sure" }],
   })),
-  ...QUESTIONS.map((q) => ({ kind: "type", ...q })),
+  ...QUESTIONS.map((q, i) => ({ kind: "type", ...q, intro: i === 0 ? PAIN_FRAME : null })),
 ];
 const TOTAL = STEPS.length + 1; // + email
 const FIRST_FLAG = STEPS.findIndex((s) => s.kind === "flag");
 const FIRST_TYPE = STEPS.findIndex((s) => s.kind === "type");
 
-const fresh = () => ({ i: 0, age: null, flags: {}, answers: {}, type: null, addOn: null, recheck: false, doctorCleared: false, clearedAt: null });
+const fresh = () => ({ i: 0, age: null, flags: {}, answers: {}, type: null, addOn: null, recheck: false, doctorCleared: false, clearedAt: null, email: null });
 const state = fresh();
 // During the doctor-check re-check, only the emergency and urgent questions (R1-R10) are asked again.
 const skip = (step) => step?.kind === "flag" && step.route === "doctor_first" && state.recheck;
@@ -128,7 +134,20 @@ function showResult() {
   $("#result-name").textContent = state.type === "MIXED" ? "Your result: a combined pattern" : `Your result: ${t.name}`;
   $("#result-summary").textContent = t.behaves;
   $("#result-routine").textContent = t.routine;
-  $("#result-addon").hidden = !(state.addOn && state.type !== "MIXED");
+  const r = routineFor(state.type, state.addOn);
+  $("#routine-moves").replaceChildren(
+    ...r.moves.map((m) => {
+      const li = document.createElement("li");
+      const h = document.createElement("strong");
+      h.textContent = `${m.name}. `;
+      const dose = document.createElement("em");
+      dose.textContent = ` ${m.dose}.`;
+      li.append(h, m.how, dose);
+      return li;
+    })
+  );
+  $("#routine-badday").textContent = r.badDay;
+  $("#result-addon").hidden = true; // The slider is now listed in the routine itself.
   $("#result-tingling").hidden = state.answers.nerve !== "yes";
   $("#offer-pattern").textContent = state.type === "MIXED" ? "combined pattern" : t.name;
   track("result_view", { type: state.type });
@@ -154,7 +173,7 @@ async function submitEmail(e) {
   // Never show a result unless the age gate and the red-flag screen were passed.
   if (state.age !== "yes" || redFlagRoute(state.flags, { doctorCleared: state.doctorCleared }) || !isComplete(state.answers)) return restart();
   const { type, addOn } = scoreAnswers(state.answers);
-  Object.assign(state, { type, addOn });
+  Object.assign(state, { type, addOn, email });
   try {
     await fetch("/api/lead", {
       method: "POST",
@@ -203,8 +222,12 @@ document.addEventListener("click", (e) => {
     render();
   } else if (a === "restart") {
     restart();
-  } else if (a === "cta") {
+  } else if (a === "cta" || a === "cta-repeat") {
+    if (!checkoutOn) return;
     track("cta_click", { type: state.type });
+    // Hand the email and pattern to our checkout page in this tab only (sessionStorage), never in the URL.
+    sessionStorage.setItem("sr_checkout", JSON.stringify({ email: state.email, type: state.type, bump: $("#bump").checked }));
+    location.href = "/checkout";
   }
 });
 
@@ -212,4 +235,20 @@ $("#email-form").addEventListener("submit", submitEmail);
 document.querySelectorAll("[data-fineprint]").forEach((el) => (el.textContent = FINE_PRINT));
 $("#clear-text").textContent = DOCTOR_CLEARANCE_TEXT;
 $("#result-tingling").textContent = TINGLING_LINE;
+$("#traffic-light").textContent = TRAFFIC_LIGHT;
 track("page_view");
+
+// Checkout switch. The Worker says "test" only when Stripe test keys are set on the test site; otherwise "off".
+let checkoutOn = false;
+fetch("/api/config")
+  .then((r) => r.json())
+  .then((c) => {
+    if (c.checkout !== "test" && c.checkout !== "live") return;
+    checkoutOn = true;
+    for (const b of [$("#cta"), $("#cta2")]) {
+      b.disabled = false;
+      b.removeAttribute("aria-disabled");
+      b.textContent = "Get my 21-Day Reset, $47";
+    }
+  })
+  .catch(() => {});

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout | Sciatica Reset</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+  <header class="top"><a href="/"><img src="/logo.svg" alt="Sciatica Reset" class="logo" width="180" height="40"></a></header>
+  <main>
+    <h1>Your order</h1>
+    <div id="no-quiz" hidden>
+      <p>Please take the quiz first, so we can check it's safe to start and match your routine.</p>
+      <a class="sr-button big" href="/">Take the quiz</a>
+    </div>
+    <form id="checkout-form" novalidate hidden>
+      <div class="card">
+        <div class="summary-row"><span>The 21-Day Sciatica Reset<br><small id="ck-pattern"></small></span><span>$47</span></div>
+        <div class="summary-row" id="row-sos" hidden><span>Flare-up SOS</span><span>$17</span></div>
+        <div class="summary-row summary-total"><span>Total today</span><span id="ck-total">$47</span></div>
+      </div>
+      <label for="ck-email">Email</label>
+      <input id="ck-email" type="email" autocomplete="email" required>
+      <label class="consent bump"><input type="checkbox" id="ck-bump"><span><strong>Yes, add Flare-up SOS for $17.</strong> A 5-minute routine for the bad days, when the full routine is too much. Comes with an audio-only version you can follow lying down with your eyes closed, and a printable card for the fridge. One-time $17. Covered by the same 30-day refund.</span></label>
+      <label class="consent"><input type="checkbox" id="ck-safety" required><span>I don't have numbness, weakness, or loss of bladder or bowel control. If that changes, I'll stop and see a doctor.</span></label>
+      <p class="guarantee"><strong>30-Day "Not For You" Guarantee.</strong> <strong>Try the 21-Day Reset. If it's not for you, for any reason, email support@sciaticareset.com within 30 days of buying and we'll refund every dollar, including Flare-up SOS if you added it. No forms, no questions. Refunds go out within 2 business days.</strong></p>
+      <p class="error" id="ck-error" role="alert" hidden></p>
+      <button class="sr-button big" type="submit" id="ck-pay">Continue to secure payment</button>
+      <p class="under-button">Card, Apple Pay or Google Pay, on Stripe's secure page. No account to create.</p>
+      <p class="fineprint">By continuing you agree to the <a href="/terms">Terms</a>, the <a href="/refunds">Refund policy</a> and the <a href="/privacy">Privacy policy</a>.</p>
+      <p class="redflag-short">Numbness, weakness, or loss of bladder or bowel control means see a doctor now.</p>
+    </form>
+  </main>
+  <footer class="foot">
+    <p class="fineprint" data-fineprint></p>
+    <p class="links"><a href="/privacy">Privacy</a> · <a href="/health-data-privacy">Consumer Health Data Privacy Policy</a> · <a href="/terms">Terms</a> · <a href="/refunds">Refunds</a> · <a href="mailto:support@sciaticareset.com">support@sciaticareset.com</a></p>
+  </footer>
+  <script type="module" src="/js/checkout.js"></script>
+</body>
+</html>

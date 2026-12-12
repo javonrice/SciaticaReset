@@ -12,6 +12,9 @@
   "workers_dev": true,
   "preview_urls": true,
   // SITE_MODE "preview" adds a "Test site" banner and tells search engines not to index.
-  "vars": { "SITE_MODE": "preview" },
+  // REBUILD_ARM: Rebuild price arm for new buyers (Council: a297 first, a497 after 50 sales). Sticky per email.
+  // Checkout turns on only when a Stripe TEST key is set as a secret (STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET).
+  // A live key does nothing unless CHECKOUT_MODE is "live", which needs Javon's yes.
+  "vars": { "SITE_MODE": "preview", "REBUILD_ARM": "a297" },
   "observability": { "enabled": true }
 }

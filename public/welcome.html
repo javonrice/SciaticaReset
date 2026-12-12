@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Welcome | Sciatica Reset</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+  <header class="top"><a href="/"><img src="/logo.svg" alt="Sciatica Reset" class="logo" width="180" height="40"></a></header>
+  <main>
+    <h1>You're in. Here's Day 1.</h1>
+    <p class="error" id="w-error" role="alert" hidden></p>
+    <div id="w-body" hidden>
+      <div class="card">
+        <h3>Your access</h3>
+        <p>Bookmark this page. It's your access link until your member area opens, and we'll email it to you too.</p>
+        <p id="w-products"></p>
+        <p id="w-club" hidden></p>
+        <button class="sr-button ghost" id="w-portal" hidden>Manage or cancel the Club</button>
+      </div>
+
+      <div class="card">
+        <h3>1. Your day 1 flare-up score</h3>
+        <p>In a normal week, how many flare-ups do you get? This is your baseline for the tracker and the Rebuild guarantee.</p>
+        <div class="score-row" id="w-score"></div>
+        <label for="w-remind">2. Pick a daily reminder time</label>
+        <input id="w-remind" type="time" value="19:00">
+        <p class="error" id="w-score-error" hidden>Pick a number first.</p>
+        <button class="sr-button big" id="w-save">Save my baseline</button>
+        <p id="w-saved" hidden><strong>Saved.</strong> Your Day 1 routine is below.</p>
+      </div>
+
+      <div class="routine">
+        <h3>3. Your Day 1 routine</h3>
+        <p class="traffic"><strong>The traffic-light rule:</strong> <span id="traffic-light"></span></p>
+        <ol id="routine-moves" class="moves"></ol>
+        <p id="routine-badday" class="badday"></p>
+      </div>
+
+      <div class="warning">
+        <h3>Your Safety Card</h3>
+        <ul>
+          <li>Stop a move if pain gets sharply worse or spreads further down your leg, and use the gentler version.</li>
+          <li>Numbness, weakness, or loss of bladder or bowel control means see a doctor now.</li>
+          <li>Severe pain that is constant even lying still, fever, or feeling generally unwell: see a doctor today.</li>
+          <li>If you're unsure this is right for you, check with your doctor before starting.</li>
+        </ul>
+      </div>
+    </div>
+  </main>
+  <footer class="foot">
+    <p class="fineprint" data-fineprint></p>
+    <p class="links"><a href="/privacy">Privacy</a> · <a href="/health-data-privacy">Consumer Health Data Privacy Policy</a> · <a href="/terms">Terms</a> · <a href="/refunds">Refunds</a> · <a href="mailto:support@sciaticareset.com">support@sciaticareset.com</a></p>
+  </footer>
+  <script type="module" src="/js/welcome.js"></script>
+</body>
+</html>

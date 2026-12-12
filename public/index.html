@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sciatica Reset | Find your sciatica pattern in 60 seconds</title>
-  <meta name="description" content="A 60-second quiz that matches you to a 10-minute exercise routine for how your pain behaves. Built from published clinical guidelines. Not a diagnosis.">
+  <title>Sciatica Reset | Find your sciatica pattern in about a minute</title>
+  <meta name="description" content="A one-minute quiz that matches you to a 10-minute exercise routine for how your pain behaves. Built from published clinical guidelines. Not a diagnosis.">
   <meta name="robots" content="noindex">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
   <meta name="theme-color" content="#064B73">
-  <meta property="og:title" content="Find your sciatica pattern in 60 seconds">
+  <meta property="og:title" content="Find your sciatica pattern in about a minute">
   <meta property="og:image" content="https://sciaticareset.com/og-image.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/css/site.css">
@@ -24,12 +24,14 @@
   <main id="app">
     <!-- Landing -->
     <section class="screen" data-screen="intro">
-      <h1>Find your sciatica pattern in 60 seconds, and the 10-minute routine for it.</h1>
-      <p class="sub">60-second quiz. No equipment. Do it from bed or a chair on bad days.</p>
-      <div class="hero-loop" aria-hidden="true">
-        <!-- TODO(Video Studio): 20-second HyperFrames spine and nerve loop goes here. -->
-        <span>20-second spine animation</span>
-      </div>
+      <h1>Find your sciatica pattern in about a minute, and the 10-minute routine for it.</h1>
+      <p class="sub">For leg or back pain that flares when you sit, stand or walk. No equipment. Do it from bed or a chair on bad days.</p>
+      <!-- TODO(Video Studio): swap this for the 20-second HyperFrames spine and nerve loop once it exists. -->
+      <ol class="steps3">
+        <li><strong>Answer 12 quick safety checks and 7 questions.</strong></li>
+        <li><strong>Get your pattern.</strong></li>
+        <li><strong>Get your free 10-minute routine.</strong></li>
+      </ol>
       <button class="sr-button big" data-action="start">Start the quiz</button>
       <p class="redflag-short">Numbness, weakness, or loss of bladder or bowel control means see a doctor now.</p>
     </section>
@@ -71,7 +73,8 @@
     <section class="screen" data-screen="email" hidden>
       <div class="progress"><div class="bar" style="width:96%"></div></div>
       <h2>Your result is ready.</h2>
-      <p>Where should we send your pattern and your free 10-minute routine?</p>
+      <p class="youget">You'll get: your pattern, your free 10-minute routine, and a short video on why it flares.</p>
+      <p>Where should we send them?</p>
       <form id="email-form" novalidate>
         <label for="email">Email</label>
         <input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
@@ -91,38 +94,64 @@
       <p id="result-summary" class="lead"></p>
       <div class="video-slot" aria-label="Your pattern video">
         <!-- TODO(Video Studio): 3-minute narrated HyperFrames video per type. -->
-        <span>3-minute video for your pattern: why it flares, what makes it worse, and a free routine to try now</span>
+        <span>Video for your pattern coming soon. Your free routine is below.</span>
       </div>
-      <p id="result-routine"></p>
-      <p id="result-addon" hidden>We've also added a gentle seated nerve slider to your routine.</p>
-      <p class="stop-line" id="result-tingling" hidden></p>
-      <p class="stop-line">Stop if your pain gets sharply worse or spreads further down your leg.</p>
 
-      <div class="offer">
-        <h3>The 21-Day Sciatica Reset: <span id="offer-pattern"></span></h3>
-        <ul>
-          <li>21 follow-along routines matched to your pattern</li>
-          <li>10 minutes a day, no equipment</li>
-          <li>Every routine can be done from bed or a chair on bad days</li>
-          <li>Built from published clinical guidelines, with sources listed on every routine</li>
+      <div class="routine" id="routine">
+        <h3>Your free 10-minute routine</h3>
+        <p id="result-routine"></p>
+        <p class="traffic"><strong>The traffic-light rule:</strong> <span id="traffic-light"></span></p>
+        <ol id="routine-moves" class="moves"></ol>
+        <p id="routine-badday" class="badday"></p>
+        <p id="result-addon" hidden>We've also added a gentle seated nerve slider to your routine.</p>
+        <p class="stop-line" id="result-tingling" hidden></p>
+        <p class="stop-line">Numbness, weakness, or loss of bladder or bowel control means see a doctor now.</p>
+      </div>
+
+      <div class="offer" id="offer">
+        <h3>The 21-Day Sciatica Reset</h3>
+        <p class="offer-sub">Built for people who want fewer flare-ups, to sit through a movie, and to sleep through the night. 10 minutes a day. No equipment.</p>
+        <p class="offer-for">Matched to your pattern: <strong id="offer-pattern"></strong></p>
+        <h4>What's inside</h4>
+        <ul class="stack">
+          <li><strong>Your-Type Routines.</strong> 21 follow-along routines matched to your quiz pattern, built from published clinical guidelines, led by NICE NG59 (low back pain and sciatica).</li>
+          <li><strong>10 minutes a day.</strong> Press play and follow along. No equipment.</li>
+          <li><strong>Bad-Day Versions.</strong> Every routine has a bed or chair version.</li>
+          <li><strong>Your-Type Explainer.</strong> A narrated, animated video on what's going on in your back and leg for your pattern.</li>
+          <li><strong>The Research Panel.</strong> Every routine links the guideline it's built from.</li>
+          <li><strong>Flare-up Log.</strong> A 30-second daily check-in with a day 1 vs day 21 chart.</li>
+          <li><strong>The Safety Card.</strong> When to stop, the red flags, and when to see a doctor.</li>
+          <li><strong>Bonus: The Long-Sit Routine.</strong> A 2-minute routine to do before a drive, a flight or a movie.</li>
+          <li><strong>Bonus: The Day 22 Plan.</strong> A one-page plan for keeping it going after the 21 days.</li>
         </ul>
-        <p class="price"><strong>$47</strong></p>
-        <!-- Checkout is NOT live. Offer Architect owns the final stack and guarantee text; Javon approves before launch. -->
-        <button class="sr-button big" data-action="cta" disabled aria-disabled="true">Checkout opens soon</button>
-        <p class="guarantee" id="guarantee">[Guarantee text pending Offer Architect and Javon's approval]</p>
-        <p class="fineprint" data-fineprint></p>
+        <p class="price"><strong>$47, one time.</strong> That's about $2.24 a day.</p>
+        <p class="guarantee"><strong>30-Day "Not For You" Guarantee.</strong> <strong>Try the 21-Day Reset. If it's not for you, for any reason, email support@sciaticareset.com within 30 days of buying and we'll refund every dollar, including Flare-up SOS if you added it. No forms, no questions. Refunds go out within 2 business days.</strong></p>
+        <label class="consent bump"><input type="checkbox" id="bump"><span><strong>Yes, add Flare-up SOS for $17.</strong> A 5-minute routine for the bad days, when the full routine is too much. Comes with an audio-only version you can follow lying down with your eyes closed, and a printable card for the fridge. One-time $17. Covered by the same 30-day refund.</span></label>
+        <!-- Enabled only when the Worker says checkout is on (Stripe test mode on the test site). Live payments need Javon's yes. -->
+        <button class="sr-button big" data-action="cta" id="cta" disabled aria-disabled="true">Checkout opens soon</button>
+        <p class="under-button">Exercise education, not medical treatment. Not a diagnosis.</p>
+        <p class="fineprint small" data-fineprint></p>
+      </div>
+
+      <div class="faq">
+        <h3>Questions</h3>
+        <details><summary>Is this doctor approved?</summary><p>No. The routines are built from published clinical guidelines, like the NICE guideline on low back pain and sciatica, and each one lists its sources. It's an exercise program, not medical treatment.</p></details>
+        <details><summary>Will it work for me?</summary><p>We can't promise that, and anyone who does is guessing. The plan is built for your pattern, and the guarantee means you don't carry the risk.</p></details>
+        <details><summary>I'm in too much pain to exercise.</summary><p>The routines have versions you can do from bed or a chair. If the pain is severe and constant even lying still, please see a doctor first.</p></details>
+        <details><summary>Who is the AI host?</summary><p>Our host is an AI presenter, not a person or a medical professional. The programs are built from published clinical guidelines, and the sources are listed on every routine.</p></details>
+        <button class="sr-button big" data-action="cta-repeat" id="cta2" disabled aria-disabled="true">Checkout opens soon</button>
       </div>
 
       <div class="research">
         <h3>The research behind this</h3>
+        <p>Built from published clinical guidelines, including NICE NG59 on low back pain and sciatica.</p>
         <ul>
-          <li><a href="https://www.nice.org.uk/guidance/ng59" rel="noopener" target="_blank">NICE NG59: Low back pain and sciatica in over 16s</a></li>
-          <li><a href="https://www.acponline.org/acp-newsroom/american-college-of-physicians-issues-guideline-for-treating-nonradicular-low-back-pain" rel="noopener" target="_blank">American College of Physicians, 2017 guideline</a></li>
-          <li><a href="https://pubmed.ncbi.nlm.nih.gov/34580864/" rel="noopener" target="_blank">Hayden et al., Cochrane 2021: Exercise therapy for chronic low back pain</a></li>
-          <li><a href="https://www.iasp-pain.org/resources/fact-sheets/exercise-and-chronic-low-back-pain/" rel="noopener" target="_blank">IASP fact sheet: Exercise and chronic low back pain</a></li>
+          <li><a href="https://www.nice.org.uk/guidance/ng59" rel="noopener" target="_blank">NICE NG59: Low back pain and sciatica in over 16s</a> (sciatica and low back pain)</li>
+          <li><a href="https://www.acponline.org/acp-newsroom/american-college-of-physicians-issues-guideline-for-treating-nonradicular-low-back-pain" rel="noopener" target="_blank">American College of Physicians, 2017 guideline</a> (low back pain, not specific to sciatica)</li>
+          <li><a href="https://pubmed.ncbi.nlm.nih.gov/34580864/" rel="noopener" target="_blank">Hayden et al., Cochrane 2021: Exercise therapy for chronic low back pain</a> (low back pain, not specific to sciatica)</li>
         </ul>
       </div>
-      <!-- Real beta results go here only once we have them, with written permission. Empty until then. -->
+      <!-- PROOF SLOT: real beta results go here only once we have them, with written permission. Empty until then. -->
     </section>
   </main>
 
