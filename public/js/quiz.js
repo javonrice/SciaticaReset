@@ -1,14 +1,28 @@
-import { PATTERNS, QUESTIONS, RED_FLAGS, scoreAnswers, isComplete } from "./quiz-data.js";
+import {
+  TYPES, QUESTIONS, AGE_GATE, RED_FLAG_INTRO, RED_FLAGS, ROUTE_COPY,
+  redFlagRoute, scoreAnswers, isComplete,
+} from "./quiz-data.js";
 import { FINE_PRINT } from "./fineprint.js";
 
-const state = { step: 0, answers: {}, redFlag: null, pattern: null };
+// Order (R&P Part 4): age gate, red-flag screen, type questions, email, result.
+const STEPS = [
+  { kind: "age", id: "age", text: AGE_GATE.text, options: [{ id: "yes", label: "Yes" }, { id: "no", label: "No" }] },
+  ...RED_FLAGS.map((f, i) => ({
+    kind: "flag", id: f.id, route: f.route, text: f.text, intro: i === 0 ? RED_FLAG_INTRO : null,
+    options: [{ id: "yes", label: "Yes" }, { id: "no", label: "No" }, { id: "not_sure", label: "Not sure" }],
+  })),
+  ...QUESTIONS.map((q) => ({ kind: "type", ...q })),
+];
+const TOTAL = STEPS.length + 1; // + email
+
+const state = { i: 0, age: null, flags: {}, answers: {}, type: null };
 const $ = (sel) => document.querySelector(sel);
 const screens = [...document.querySelectorAll("[data-screen]")];
 const utm = Object.fromEntries(
   [...new URLSearchParams(location.search)].filter(([k]) => k.startsWith("utm_") || k === "src")
 );
 
-// Anonymous funnel events for Numbers. No email or answers in events.
+// Anonymous funnel events for Numbers. No email, no answers, no red-flag detail beyond the route.
 function track(name, props = {}) {
   const body = JSON.stringify({ name, props, utm, ts: Date.now() });
   try {
@@ -26,57 +40,75 @@ function show(name) {
   h?.focus({ preventScroll: true });
 }
 
-function renderQuestion() {
-  const q = QUESTIONS[state.step];
-  const total = QUESTIONS.length + 2; // + red flags + email
-  $(".step").textContent = `Question ${state.step + 1} of ${QUESTIONS.length}`;
-  $(".q-text").textContent = q.text;
-  $('[data-screen="question"] .bar').style.width = `${Math.round((state.step / total) * 100)}%`;
-  const box = $('[data-screen="question"] .options');
-  box.replaceChildren(
-    ...q.options.map((o) => {
+function currentAnswer(step) {
+  if (step.kind === "age") return state.age;
+  if (step.kind === "flag") return state.flags[step.id];
+  return state.answers[step.id];
+}
+
+function label(step) {
+  if (step.kind === "age") return "Before we start";
+  if (step.kind === "flag") return `Safety check ${RED_FLAGS.findIndex((f) => f.id === step.id) + 1} of ${RED_FLAGS.length}`;
+  return `Question ${QUESTIONS.findIndex((q) => q.id === step.id) + 1} of ${QUESTIONS.length}`;
+}
+
+function render() {
+  const step = STEPS[state.i];
+  $(".step").textContent = label(step);
+  const intro = $(".intro-line");
+  intro.hidden = !step.intro;
+  intro.textContent = step.intro || "";
+  $(".q-text").textContent = step.text;
+  $('[data-screen="question"] .bar').style.width = `${Math.round((state.i / TOTAL) * 100)}%`;
+  $('[data-screen="question"] .options').replaceChildren(
+    ...step.options.map((o) => {
       const b = document.createElement("button");
       b.className = "option";
       b.textContent = o.label;
-      if (state.answers[q.id] === o.id) b.classList.add("selected");
-      b.addEventListener("click", () => {
-        state.answers[q.id] = o.id;
-        track("question_answered", { q: q.id, step: state.step + 1 });
-        next();
-      });
+      if (currentAnswer(step) === o.id) b.classList.add("selected");
+      b.addEventListener("click", () => answer(step, o.id));
       return b;
     })
   );
   show("question");
 }
 
-function next() {
-  if (state.step < QUESTIONS.length - 1) {
-    state.step++;
-    renderQuestion();
+function stop(title, body, route) {
+  $("#stop-title").textContent = title;
+  $("#stop-body").textContent = body;
+  track("red_flag_stop", { route });
+  show("stop");
+}
+
+function answer(step, value) {
+  if (step.kind === "age") {
+    state.age = value;
+    if (value !== "yes") return stop("Our programs are for adults.", AGE_GATE.stop, "under_18");
+  } else if (step.kind === "flag") {
+    state.flags[step.id] = value;
+    // "Not sure" counts as yes. Any yes ends the quiz here: no type, no routine, no product.
+    if (value !== "no") {
+      const copy = ROUTE_COPY[step.route];
+      return stop(copy.title, copy.body, step.route);
+    }
+    if (step.id === RED_FLAGS.at(-1).id) track("red_flag_clear");
   } else {
-    state.step = QUESTIONS.length;
-    show("redflags");
+    state.answers[step.id] = value;
+    track("question_answered", { q: step.id });
   }
-}
-
-function back() {
-  if (state.step === 0) return show("intro");
-  state.step--;
-  renderQuestion();
-}
-
-function fillList(el) {
-  el.replaceChildren(...RED_FLAGS.map((f) => Object.assign(document.createElement("li"), { textContent: f.text })));
+  state.i++;
+  if (state.i < STEPS.length) render();
+  else show("email");
 }
 
 function showResult() {
-  const p = PATTERNS[state.pattern];
-  $("#result-name").textContent = p.name;
-  $("#result-summary").textContent = p.summary;
-  $("#result-why").textContent = p.why;
-  $("#offer-pattern").textContent = `${p.short} pattern`;
-  track("result_view", { pattern: state.pattern });
+  const t = TYPES[state.type];
+  $("#result-name").textContent = state.type === "MIXED" ? "Your result: a combined pattern" : `Your result: ${t.name}`;
+  $("#result-summary").textContent = t.behaves;
+  $("#result-routine").textContent = t.routine;
+  $("#result-addon").hidden = !(state.addOn && state.type !== "MIXED");
+  $("#offer-pattern").textContent = state.type === "MIXED" ? "combined pattern" : t.name;
+  track("result_view", { type: state.type });
   show("result");
 }
 
@@ -96,52 +128,46 @@ async function submitEmail(e) {
     err.hidden = false;
     return;
   }
-  if (!isComplete(state.answers) || state.redFlag !== false) return show("intro");
-  const { pattern, totals } = scoreAnswers(state.answers);
-  state.pattern = pattern;
+  // Belt and braces: never show a result unless the age gate and every red flag were answered "no"/"yes" correctly.
+  if (state.age !== "yes" || redFlagRoute(state.flags) || !isComplete(state.answers)) return restart();
+  const { type, addOn } = scoreAnswers(state.answers);
+  Object.assign(state, { type, addOn });
   try {
     await fetch("/api/lead", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email, consent, answers: state.answers, pattern, totals, utm }),
+      body: JSON.stringify({ email, consent, age: state.age, flags: state.flags, answers: state.answers, utm }),
     });
   } catch {
     // Preview without the API still shows the result.
   }
-  track("email_submitted", { pattern });
+  track("email_submitted", { type });
   showResult();
+}
+
+function restart() {
+  Object.assign(state, { i: 0, age: null, flags: {}, answers: {}, type: null, addOn: null });
+  show("intro");
 }
 
 document.addEventListener("click", (e) => {
   const a = e.target.closest("[data-action]")?.dataset.action;
   if (!a) return;
   if (a === "start") {
-    state.step = 0;
+    state.i = 0;
     track("quiz_start");
-    renderQuestion();
+    render();
   } else if (a === "back") {
-    if ($('[data-screen="redflags"]').hidden === false) {
-      state.step = QUESTIONS.length - 1;
-      renderQuestion();
-    } else back();
-  } else if (a === "flag-yes") {
-    state.redFlag = true;
-    track("red_flag_stop");
-    show("stop");
-  } else if (a === "flag-no") {
-    state.redFlag = false;
-    track("red_flag_clear");
-    show("email");
+    if (state.i === 0) return show("intro");
+    state.i--;
+    render();
   } else if (a === "restart") {
-    Object.assign(state, { step: 0, answers: {}, redFlag: null, pattern: null });
-    show("intro");
+    restart();
   } else if (a === "cta") {
-    track("cta_click", { pattern: state.pattern });
+    track("cta_click", { type: state.type });
   }
 });
 
 $("#email-form").addEventListener("submit", submitEmail);
 document.querySelectorAll("[data-fineprint]").forEach((el) => (el.textContent = FINE_PRINT));
-fillList($("#flag-list"));
-fillList($("#stop-list"));
 track("page_view");

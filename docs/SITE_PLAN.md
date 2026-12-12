@@ -27,7 +27,7 @@ Quiz start → email → $47 Reset. The site's only job is to turn a click from 
 
 ## Pages
 
-1. **/ (quiz).** Headline, sub, one button, 20-second spine loop. 6 questions → red-flag screen → email with a separate unchecked health-data consent box → result. Built in this PR.
+1. **/ (quiz).** Headline, sub, one button, 20-second spine loop. Age gate → 11 red-flag questions, one per screen (yes / no / not sure; not sure counts as yes) → 7 questions (4 scored: where, worse with, eases with, nerve; 3 for personalising) → email with a separate unchecked health-data consent box → result. Scoring is R&P Part 4 plus Council's Mixed rule, shared with the voice agent through `test/fixtures/score_quiz_cases.json`. Built in this PR.
 2. **Result (same page).** "Not a diagnosis" line first, pattern name, 3-minute pattern video, free routine, then the $47 Reset with the guarantee and fine print under the button. Research links. Proof section empty until real results with permission.
 3. **/checkout** → Stripe Checkout ($47 + $17 bump checkbox).
 4. **/upgrade** → $297 Rebuild one-click (or 3 × $109), guarantee conditions shown in full next to the price. "No thanks" → $29 Club offer → member area.
@@ -37,7 +37,7 @@ Quiz start → email → $47 Reset. The site's only job is to turn a click from 
 ## Rules baked into the code
 
 - Fine print from claims-and-standards.md Section 4 lives in one file (`public/js/fineprint.js`) and renders in the footer and under every buy button. A test fails if "bowel" or "now" go missing.
-- Red-flag screen comes before the email and the result. Any "yes" ends the quiz with the full warning: no email capture, no offer.
+- Red-flag screen comes before any type question. Any yes or not sure ends the quiz with R&P's emergency, urgent or doctor-first copy: no email capture, no routine, no offer. The server rejects any lead whose age gate or red flags aren't clean.
 - The server re-scores answers and ignores any pattern the browser sends.
 - Tests fail if banned phrases (cure, heal, fix, diagnose, "you have a…", etc.) or third-party tracker tags appear on the quiz page.
 - Events are anonymous (event name, question id, pattern). No email or answers in events.
@@ -45,7 +45,7 @@ Quiz start → email → $47 Reset. The site's only job is to turn a click from 
 
 ## Funnel events for Numbers
 
-`page_view → quiz_start → question_answered (×6) → red_flag_stop | red_flag_clear → email_submitted → result_view → cta_click`, then Stripe for purchases. Daily briefing can read: quiz starts, completion rate, email rate, red-flag stop rate, result → checkout click rate, by `utm_source`.
+`page_view → quiz_start → red_flag_stop (with route) | red_flag_clear → question_answered (×7) → email_submitted → result_view (with type, so Numbers can track the Mixed share) → cta_click`, then Stripe for purchases. Daily briefing can read: quiz starts, completion rate, email rate, red-flag stop rate, result → checkout click rate, by `utm_source`.
 
 ## Build order (days 4 to 6 in the plan)
 
@@ -57,7 +57,6 @@ Quiz start → email → $47 Reset. The site's only job is to turn a click from 
 
 ## Open items owned by other threads
 
-- Scoring weights and pattern copy: Research and Program to confirm with library source IDs.
 - Guarantee text, bump and upsell copy: Offer Architect, then Javon.
 - Pattern videos and the 20-second hero loop: Video Studio.
 - Red-flag bullets: Research and Program to add NICE source IDs.

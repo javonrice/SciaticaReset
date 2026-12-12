@@ -3,7 +3,8 @@
 CREATE TABLE IF NOT EXISTS leads (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   email TEXT NOT NULL UNIQUE,
-  pattern TEXT NOT NULL,
+  type TEXT NOT NULL,          -- A, B, C, D or MIXED
+  add_on TEXT,                 -- e.g. C2_seated_slider
   answers TEXT NOT NULL,
   utm TEXT,
   consent_health_data INTEGER NOT NULL DEFAULT 0,
@@ -11,6 +12,8 @@ CREATE TABLE IF NOT EXISTS leads (
   created_at TEXT NOT NULL,
   updated_at TEXT
 );
+
+-- Red-flag stops never create a lead row: no email is asked for on a stop.
 
 -- Anonymous funnel events (no email, no answers) for the daily briefing.
 CREATE TABLE IF NOT EXISTS events (

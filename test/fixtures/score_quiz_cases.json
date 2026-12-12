@@ -1,0 +1,16 @@
+{
+  "_about": "Shared score_quiz cases. The site (public/js/quiz-data.js) and the voice agent's score_quiz must both return these exact types. Source: R&P types-routines-redflags v1 Part 4 worked checks + Council's Mixed rule (CL-005a). Copy: /mnt/project-files/dev/score_quiz_cases.json",
+  "cases": [
+    { "note": "R&P check 1", "where": "below_knee", "worse": "sitting", "eases": "walking", "nerve": "no", "type": "A", "addOn": null },
+    { "note": "R&P check 2", "where": "thigh", "worse": "standing", "eases": "sitting", "nerve": "no", "type": "B", "addOn": null },
+    { "note": "R&P check 3", "where": "below_knee", "worse": "both", "eases": "nothing", "nerve": "yes", "type": "C", "addOn": null },
+    { "note": "R&P check 4", "where": "buttock", "worse": "neither", "eases": "nothing", "nerve": "no", "type": "D", "addOn": null },
+    { "note": "A+C tie at 4 goes to C", "where": "below_knee", "worse": "sitting", "eases": "walking", "nerve": "yes", "type": "C", "addOn": null },
+    { "note": "A with zing gets C2", "where": "thigh", "worse": "sitting", "eases": "walking", "nerve": "yes", "type": "A", "addOn": "C2_seated_slider" },
+    { "note": "B with zing gets C2", "where": "thigh", "worse": "standing", "eases": "sitting", "nerve": "yes", "type": "B", "addOn": "C2_seated_slider" },
+    { "note": "top under 3 is Mixed", "where": "thigh", "worse": "sitting", "eases": "nothing", "nerve": "not_sure", "type": "MIXED", "addOn": "C2_seated_slider" },
+    { "note": "C+D tie at 3 goes to C", "where": "buttock", "worse": "sitting", "eases": "nothing", "nerve": "yes", "type": "C", "addOn": null },
+    { "note": "A+B tie at 2 without C is Mixed", "where": "thigh", "worse": "sitting", "eases": "sitting", "nerve": "no", "type": "MIXED", "addOn": "C2_seated_slider" },
+    { "note": "not sure scores 0 for C", "where": "below_knee", "worse": "standing", "eases": "sitting", "nerve": "not_sure", "type": "B", "addOn": null }
+  ]
+}

@@ -34,43 +34,27 @@
       <p class="redflag-short">Numbness, weakness, or loss of bladder or bowel control means see a doctor now.</p>
     </section>
 
-    <!-- Questions (rendered by quiz.js) -->
+    <!-- One question per screen: age gate, then the 11 red-flag questions, then the type questions (rendered by quiz.js). -->
     <section class="screen" data-screen="question" hidden>
       <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="bar"></div></div>
       <p class="step"></p>
+      <p class="intro-line" hidden></p>
       <h2 class="q-text"></h2>
       <div class="options" role="group"></div>
       <button class="link back" data-action="back">Back</button>
     </section>
 
-    <!-- Red-flag screen: asked before the result. Any yes ends the quiz with no pitch. -->
-    <section class="screen" data-screen="redflags" hidden>
-      <div class="progress"><div class="bar" style="width:88%"></div></div>
-      <h2>One safety check before your result.</h2>
-      <p>Do you have <strong>any</strong> of these right now?</p>
-      <ul class="flag-list" id="flag-list"></ul>
-      <div class="options">
-        <button class="option" data-action="flag-yes">Yes, one or more of these</button>
-        <button class="option" data-action="flag-no">No, none of these</button>
-      </div>
-      <button class="link back" data-action="back">Back</button>
-    </section>
-
-    <!-- Red-flag stop. No email capture, no offer. -->
+    <!-- Stop screen: age gate or red flag. No email capture, no offer, no routine. -->
     <section class="screen stop" data-screen="stop" hidden>
-      <h2>Please see a doctor before starting any exercise program.</h2>
-      <div class="warning">
-        <p><strong>Stop and see a doctor now, or go to urgent care or the ER, if you have:</strong></p>
-        <ul id="stop-list"></ul>
-        <p>These can be signs of a serious problem that needs a doctor, not an exercise program.</p>
-      </div>
-      <p>We've ended the quiz here on purpose. Once a doctor has checked you and says exercise is right for you, you're welcome to come back.</p>
+      <h2 id="stop-title"></h2>
+      <div class="warning"><p id="stop-body"></p></div>
+      <p class="redflag-short">Numbness, weakness, or loss of bladder or bowel control means see a doctor now.</p>
       <button class="link" data-action="restart">Start over</button>
     </section>
 
     <!-- Email gate -->
     <section class="screen" data-screen="email" hidden>
-      <div class="progress"><div class="bar" style="width:95%"></div></div>
+      <div class="progress"><div class="bar" style="width:96%"></div></div>
       <h2>Your result is ready.</h2>
       <p>Where should we send your pattern and your free 10-minute routine?</p>
       <form id="email-form" novalidate>
@@ -91,10 +75,11 @@
       <h2 id="result-name"></h2>
       <p id="result-summary" class="lead"></p>
       <div class="video-slot" aria-label="Your pattern video">
-        <!-- TODO(Video Studio): 3-minute narrated HyperFrames video per pattern. -->
+        <!-- TODO(Video Studio): 3-minute narrated HyperFrames video per type. -->
         <span>3-minute video for your pattern: why it flares, what makes it worse, and a free routine to try now</span>
       </div>
-      <p id="result-why"></p>
+      <p id="result-routine"></p>
+      <p id="result-addon" hidden>We've also added a gentle seated nerve slider to your routine.</p>
       <p class="stop-line">Stop if your pain gets sharply worse or spreads further down your leg.</p>
 
       <div class="offer">

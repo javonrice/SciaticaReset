@@ -2,7 +2,7 @@
 // Bindings (wrangler.jsonc): ASSETS (static files), DB (D1).
 // No secrets live in this file. Email sending (Resend) is wired later with `wrangler secret put`.
 
-import { QUESTIONS, PATTERNS, scoreAnswers, isComplete } from "../public/js/quiz-data.js";
+import { QUESTIONS, TYPES, scoreAnswers, isComplete, redFlagRoute } from "../public/js/quiz-data.js";
 
 const EVENT_NAMES = new Set([
   "page_view", "quiz_start", "question_answered", "red_flag_stop", "red_flag_clear",
@@ -38,6 +38,9 @@ export async function handleLead(request, env) {
   const email = String(body.email || "").trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return json({ ok: false, error: "bad_email" }, 400);
   if (body.consent !== true) return json({ ok: false, error: "no_consent" }, 400);
+  // Re-check the safety screen on the server: adults only, and every red flag answered exactly "no".
+  if (body.age !== "yes") return json({ ok: false, error: "age_gate" }, 400);
+  if (redFlagRoute(body.flags) !== null) return json({ ok: false, error: "red_flag" }, 400);
 
   // Keep only known question ids and option ids.
   const answers = {};
@@ -47,17 +50,18 @@ export async function handleLead(request, env) {
   }
   if (!isComplete(answers)) return json({ ok: false, error: "incomplete" }, 400);
 
-  // Score on the server; never trust the client's pattern.
-  const { pattern } = scoreAnswers(answers);
+  // Score on the server; never trust a type sent by the browser. Type is logged on every completion
+  // so Numbers can track the Mixed share.
+  const { type, addOn } = scoreAnswers(answers);
   await env.DB.prepare(
-    `INSERT INTO leads (email, pattern, answers, utm, consent_health_data, consent_text_version, created_at)
-     VALUES (?1, ?2, ?3, ?4, 1, ?5, ?6)
-     ON CONFLICT(email) DO UPDATE SET pattern = ?2, answers = ?3, utm = ?4, consent_health_data = 1,
-       consent_text_version = ?5, updated_at = ?6`
+    `INSERT INTO leads (email, type, add_on, answers, utm, consent_health_data, consent_text_version, created_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, 1, ?6, ?7)
+     ON CONFLICT(email) DO UPDATE SET type = ?2, add_on = ?3, answers = ?4, utm = ?5, consent_health_data = 1,
+       consent_text_version = ?6, updated_at = ?7`
   )
-    .bind(email, pattern, JSON.stringify(answers), JSON.stringify(cleanUtm(body.utm)), "v1", new Date().toISOString())
+    .bind(email, type, addOn, JSON.stringify(answers), JSON.stringify(cleanUtm(body.utm)), "v1", new Date().toISOString())
     .run();
-  return json({ ok: true, pattern, name: PATTERNS[pattern].name });
+  return json({ ok: true, type, addOn, name: TYPES[type].name });
 }
 
 export async function handleEvent(request, env) {
@@ -70,7 +74,7 @@ export async function handleEvent(request, env) {
   if (!EVENT_NAMES.has(body.name)) return json({ ok: false }, 400);
   const props = {};
   for (const [k, v] of Object.entries(body.props || {}).slice(0, 5)) {
-    if (["q", "step", "pattern"].includes(k)) props[k] = String(v).slice(0, 40);
+    if (["q", "type", "route"].includes(k)) props[k] = String(v).slice(0, 40);
   }
   await env.DB.prepare("INSERT INTO events (name, props, utm, created_at) VALUES (?1, ?2, ?3, ?4)")
     .bind(body.name, JSON.stringify(props), JSON.stringify(cleanUtm(body.utm)), new Date().toISOString())

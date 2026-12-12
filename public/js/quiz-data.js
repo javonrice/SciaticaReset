@@ -1,146 +1,190 @@
-// Quiz content and scoring config.
-// Patterns locked by Council (plan doc CL-005): Sitter, Stander, Nerve-Tension, Hip-Driven, plus Mixed.
-// Scoring weights and pattern copy are DRAFTS for Research and Program to confirm against the library.
-// Copy rules: claims-and-standards.md v1.0 (no diagnosis, no cure, no timelines).
+// Quiz content and scoring. Source: Research and Program, "SciaticaReset 4 types, routine specs and
+// red-flag screen v1", Part 4 (score_quiz) and Part 5 (red-flag screen). Source IDs (L01..L27) refer to
+// the SciaticaReset research library v1. The voice agent uses the same weights, so both give the same type.
+// Types locked by Council: A Sitting-sensitive, B Standing-sensitive, C Nerve-sensitive, D Back-and-buttock, Mixed.
+// Mixed is shown as "combined pattern", never "unclear". Public names remain Javon's call.
+// Customer copy only describes how pain behaves (Part 1), never what is behind it.
 
-export const PATTERNS = {
-  sitter: {
-    name: "The Sitter pattern",
-    short: "Sitter",
-    summary:
-      "Your pain tends to flare when you sit or bend forward, and often eases when you stand up or walk.",
-    // DRAFT: needs a library source ID from Research and Program before launch.
-    why: "For many people with this pattern, long stretches of sitting or bending forward seem to be the trigger. The routine is built around changing position often and gentle movements aimed at easing that.",
+export const TYPES = {
+  A: {
+    name: "Sitting-sensitive",
+    behaves:
+      "Your pain tends to be worse when you sit, bend forward or get up from a chair, and better when you stand and walk.",
+    routine: "Your starting routine leans on moves that people with this pattern often find easing, less slumped time, and walking.",
+    sources: ["L05", "L15", "L16", "L18", "L20"],
   },
-  stander: {
-    name: "The Stander pattern",
-    short: "Stander",
-    summary:
-      "Your pain tends to flare when you stand or walk for a while, and often eases when you sit or lean forward.",
-    why: "For many people with this pattern, standing tall or leaning back seems to be the trigger, and leaning forward feels better. The routine is built around movements aimed at easing that.",
+  B: {
+    name: "Standing-sensitive",
+    behaves:
+      "Your pain tends to be worse when you stand still or walk further, and better when you sit or lean forward.",
+    routine: "Your starting routine leans on forward-bend moves, stretches, leg and trunk strength, and walking or cycling in short intervals.",
+    sources: ["L21", "L22", "L23"],
   },
-  nerve: {
-    name: "The Nerve-Tension pattern",
-    short: "Nerve-Tension",
-    summary:
-      "Your pain tends to travel down the leg and flares when you straighten your leg, reach for your toes or stretch.",
-    why: "For many people with this pattern, stretching hard seems to flare the leg pain. The routine is built around gentle nerve-gliding movements instead of hard stretches.",
+  C: {
+    name: "Nerve-sensitive",
+    behaves:
+      "Your pain tends to be felt mostly in the leg, as burning, zinging or pins and needles, and flares when you straighten the leg with your body bent forward.",
+    routine: "Your starting routine begins with gentle nerve sliders, no hard stretches, then builds strength and walking.",
+    sources: ["L12", "L13", "L14", "L25"],
   },
-  hip: {
-    name: "The Hip-Driven pattern",
-    short: "Hip-Driven",
-    summary:
-      "Your pain tends to sit deep in the buttock or hip and flares with stairs, crossing your legs or lying on that side.",
-    why: "For many people with this pattern, the hip and buttock area seems to be where it starts. The routine is built around hip and glute movements aimed at easing that.",
+  D: {
+    name: "Back-and-buttock",
+    behaves:
+      "Your pain tends to stay mostly in the low back and buttock, rarely below the knee, with no clear position that helps or hurts.",
+    routine: "Your starting routine follows the general exercise guidelines: mobility, control, strength, walking and calm breathing work.",
+    sources: ["L01", "L02", "L03", "L04"],
   },
-  mixed: {
-    name: "The Mixed pattern",
-    short: "Mixed",
-    summary:
-      "Your answers don't point clearly to one pattern. That's common, and it just means you start with the routine that covers the basics of all four.",
-    why: "When no single trigger stands out, the routine starts with the gentle moves shared by all four patterns, then you notice which ones feel best.",
+  MIXED: {
+    name: "Combined pattern",
+    behaves:
+      "Your answers show a combined pattern: a few things affect your pain, rather than one clear trigger. That's common.",
+    routine: "Your starting routine follows the general exercise guidelines (mobility, control, strength, walking and calm breathing work), plus a gentle seated nerve slider.",
+    sources: ["L01", "L02", "L03", "L04", "L14"],
   },
 };
 
-// The 6 questions from the plan: where it hurts, what makes it worse, sitting or standing,
-// morning or night, how long, what they've tried.
-// `score` adds points per pattern. `tag` is stored for personalization and segmenting only.
+// Scored questions (Part 4) plus unscored personalisation questions.
 export const QUESTIONS = [
   {
     id: "where",
     text: "Where do you feel it most?",
     options: [
-      { id: "low_back", label: "Lower back, mostly", score: { sitter: 1, stander: 1 } },
-      { id: "buttock", label: "Deep in the buttock or hip", score: { hip: 3 } },
-      { id: "thigh", label: "Down the back of my thigh", score: { nerve: 1, sitter: 1 } },
-      { id: "below_knee", label: "Below the knee, into the calf or foot", score: { nerve: 3 } },
+      { id: "low_back", label: "Low back only" },
+      { id: "buttock", label: "My buttock" },
+      { id: "thigh", label: "Down the back of my thigh" },
+      { id: "below_knee", label: "Below the knee, into my calf or foot" },
     ],
   },
   {
     id: "worse",
     text: "What makes it worse?",
     options: [
-      { id: "bending", label: "Bending forward or lifting", score: { sitter: 2 } },
-      { id: "leaning_back", label: "Leaning back or standing up straight", score: { stander: 2 } },
-      { id: "stretching", label: "Straightening my leg or stretching", score: { nerve: 3 } },
-      { id: "stairs_crossing", label: "Stairs, crossing my legs or lying on that side", score: { hip: 3 } },
+      { id: "sitting", label: "Sitting or bending forward" },
+      { id: "standing", label: "Standing or walking" },
+      { id: "both", label: "Both" },
+      { id: "neither", label: "Neither clearly" },
     ],
   },
   {
-    id: "sit_stand",
-    text: "Which is harder?",
+    id: "eases",
+    text: "What eases it?",
     options: [
-      { id: "sitting", label: "Sitting for a long time", score: { sitter: 3 } },
-      { id: "standing", label: "Standing or walking for a long time", score: { stander: 3 } },
-      { id: "both", label: "Both are hard", score: { nerve: 1, hip: 1 } },
-      { id: "neither", label: "Neither really changes it", score: {} },
+      { id: "walking", label: "Standing up and walking around" },
+      { id: "sitting", label: "Sitting down or leaning forward" },
+      { id: "nothing", label: "Nothing clearly" },
+    ],
+  },
+  {
+    id: "nerve",
+    text: "If you sit and straighten your sore leg out in front of you, or bend forward to touch your toes, do you get a zing, burning or pins and needles down the leg?",
+    options: [
+      { id: "yes", label: "Yes" },
+      { id: "no", label: "No" },
+      { id: "not_sure", label: "Not sure" },
     ],
   },
   {
     id: "time_of_day",
     text: "When is it worst?",
     options: [
-      { id: "morning", label: "Mornings, getting out of bed", score: { sitter: 1 } },
-      { id: "end_of_day", label: "End of the day, after being on my feet", score: { stander: 1 } },
-      { id: "night", label: "At night, trying to sleep", score: { hip: 1 } },
-      { id: "varies", label: "It changes day to day", score: {} },
+      { id: "morning", label: "Mornings" },
+      { id: "end_of_day", label: "End of the day" },
+      { id: "night", label: "At night" },
+      { id: "varies", label: "It changes day to day" },
     ],
   },
   {
     id: "duration",
     text: "How long has this been going on?",
     options: [
-      { id: "under_6w", label: "Less than 6 weeks", tag: "acute" },
-      { id: "6w_3m", label: "6 weeks to 3 months", tag: "subacute" },
-      { id: "3m_1y", label: "3 months to a year", tag: "chronic" },
-      { id: "over_1y", label: "More than a year", tag: "chronic_long" },
+      { id: "under_6w", label: "Less than 6 weeks" },
+      { id: "6w_3m", label: "6 weeks to 3 months" },
+      { id: "3m_1y", label: "3 months to a year" },
+      { id: "over_1y", label: "More than a year" },
     ],
   },
   {
     id: "tried",
     text: "What have you already tried?",
     options: [
-      { id: "nothing", label: "Nothing yet", tag: "new" },
-      { id: "stretches", label: "Stretches or videos online", tag: "diy" },
-      { id: "pt_chiro", label: "Physical therapy or a chiropractor", tag: "pro_care" },
-      { id: "meds_injections", label: "Medication or injections", tag: "medical" },
+      { id: "nothing", label: "Nothing yet" },
+      { id: "stretches", label: "Stretches or videos online" },
+      { id: "pt_chiro", label: "Physical therapy or a chiropractor" },
+      { id: "meds_injections", label: "Medication or injections" },
     ],
   },
 ];
 
-// Red-flag screen. Wording follows claims-and-standards.md Section 3b.
-// Floor (Standing rules): numbness, weakness, loss of bladder or bowel control. Kept broad until Javon decides drift D-013.
-// Research and Program: confirm each against NICE NG59 / NICE CKS and add source IDs.
+export const AGE_GATE = {
+  text: "Are you 18 or over?",
+  stop: "Our programs are for adults. Please talk with a parent and a doctor about your back.",
+};
+
+export const RED_FLAG_INTRO = "Before anything else, a few safety questions. Just yes or no.";
+
+// Part 5. Asked one at a time, before any type question. "Not sure" counts as yes. Any yes stops the quiz.
 export const RED_FLAGS = [
-  { id: "saddle", text: "Numbness or tingling in your groin, inner thighs, or around your bottom" },
-  { id: "leg_numbness", text: "Any numbness in a leg or foot" },
-  { id: "weakness", text: "Any weakness in a leg or foot, or a foot that drags or slaps" },
-  { id: "bladder_bowel", text: "Loss of bladder or bowel control, or trouble starting to pee" },
-  { id: "both_legs", text: "Pain in both legs that is getting worse" },
-  { id: "systemic", text: "Back pain with fever, unexplained weight loss, a history of cancer, or after a fall or accident" },
+  { id: "R1", route: "emergency", text: "Any numbness, tingling or odd feeling in your groin, genitals, inner thighs, or around your bottom, including when you wipe?" },
+  { id: "R2", route: "emergency", text: "Any new change with peeing: trouble starting or stopping, leaking, or not feeling when your bladder is full?" },
+  { id: "R3", route: "emergency", text: "Any new change with your bowels: leaking, or not feeling or controlling when you need to go?" },
+  { id: "R4", route: "emergency", text: "Any new change in sexual feeling or function?" },
+  { id: "R5", route: "emergency", text: "Pain, numbness, tingling or weakness in both legs?" },
+  { id: "R6", route: "emergency", text: "Is either leg getting weaker, or is a foot dragging or slapping?" },
+  { id: "R7", route: "emergency", text: "Did this start after a serious accident or fall? Or do you have chest pain?" },
+  { id: "R8", route: "urgent", text: "Do you feel feverish, hot and cold, shivery or generally unwell? Or did severe pain start suddenly, or is it getting worse quickly?" },
+  { id: "R9", route: "urgent", text: "Have you ever had cancer, lost weight without trying, or taken steroid tablets or immune-suppressing medicine for a long time?" },
+  { id: "R10", route: "urgent", text: "Is the pain constant, even at night or lying still, whatever position you're in?" },
+  { id: "R11", route: "doctor_first", text: "Any numbness or weakness in your leg or foot, even if it's not getting worse?" },
 ];
 
-// Winner must beat the runner-up by this many points, and score at least MIN_SCORE, or the result is Mixed.
-export const MIN_MARGIN = 2;
-export const MIN_SCORE = 3;
+export const ROUTE_COPY = {
+  emergency: {
+    title: "Please stop here.",
+    body: "What you've described can be a sign of a serious problem that needs a doctor now, not an exercise program. Go to the emergency room now, or call 911. Don't drive yourself; ask someone to take you. We won't recommend a routine or a program today. Once a doctor has checked you and says exercise is okay, you're welcome back.",
+  },
+  urgent: {
+    title: "Please see a doctor today.",
+    body: "Please see a doctor today, or go to urgent care. What you've described needs checking before you start any exercise program. We won't recommend a routine or a program today. Once a doctor has checked you and says exercise is okay, you're welcome back.",
+  },
+  doctor_first: {
+    title: "Please see your doctor first.",
+    body: "Numbness or weakness in a leg should be checked by a doctor before you start. Please see your doctor. We won't recommend a routine or a program today.",
+  },
+};
 
-export function scoreAnswers(answers) {
-  const totals = { sitter: 0, stander: 0, nerve: 0, hip: 0 };
-  for (const q of QUESTIONS) {
-    const opt = q.options.find((o) => o.id === answers[q.id]);
-    if (!opt || !opt.score) continue;
-    for (const [k, v] of Object.entries(opt.score)) totals[k] += v;
-  }
-  const ranked = Object.entries(totals).sort((a, b) => b[1] - a[1]);
-  const [[top, topScore], [, second]] = ranked;
-  const pattern = topScore >= MIN_SCORE && topScore - second >= MIN_MARGIN ? top : "mixed";
-  return { pattern, totals };
+// Returns null if every answer is "no", otherwise the route of the first flagged question.
+// Any answer other than exactly "no" (yes, not sure, missing) counts as a flag.
+export function redFlagRoute(flagAnswers) {
+  const hit = RED_FLAGS.find((f) => flagAnswers?.[f.id] !== "no");
+  return hit ? hit.route : null;
 }
 
-export function hasRedFlag(flagAnswers) {
-  return RED_FLAGS.some((f) => flagAnswers[f.id] === true);
+// Part 4 score_quiz.
+export function scoreAnswers(a) {
+  const s = { A: 0, B: 0, C: 0, D: 0 };
+  if (a.worse === "sitting") s.A += 2;
+  if (a.eases === "walking") s.A += 2;
+  if (a.worse === "standing") s.B += 2;
+  if (a.eases === "sitting") s.B += 2;
+  if (a.nerve === "yes") s.C += 3;
+  if (a.where === "below_knee") s.C += 1;
+  if (a.where === "low_back" || a.where === "buttock") s.D += 2;
+  if (a.worse === "both" || a.worse === "neither") s.D += 1;
+  if (a.eases === "nothing") s.D += 1;
+
+  const top = Math.max(...Object.values(s));
+  const tied = Object.keys(s).filter((k) => s[k] === top);
+  // Council-approved rule: top score under 3 -> MIXED (checked first, so a low C tie is also MIXED);
+  // a tie that includes C -> C; any other tie -> MIXED.
+  let type;
+  if (top < 3) type = "MIXED";
+  else if (tied.length === 1) type = tied[0];
+  else type = tied.includes("C") ? "C" : "MIXED";
+  // Add-ons: A or B with a nerve "yes" get the C2 seated slider; MIXED always gets it (D routine + C2).
+  const addOn = type === "MIXED" || ((type === "A" || type === "B") && a.nerve === "yes") ? "C2_seated_slider" : null;
+  return { type, scores: s, addOn };
 }
 
 export function isComplete(answers) {
-  return QUESTIONS.every((q) => q.options.some((o) => o.id === answers[q.id]));
+  return QUESTIONS.every((q) => q.options.some((o) => o.id === answers?.[q.id]));
 }
