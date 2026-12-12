@@ -82,11 +82,35 @@ export async function handleEvent(request, env) {
   return json({ ok: true });
 }
 
+// Shared score_quiz for the site and the ElevenLabs voice agent (server tool).
+// Input: { where, worse, eases, nerve } using the quiz option ids. Output: { ok, type, addOn, name, scores }.
+// No email or identity is sent or stored here.
+const SCORED = ["where", "worse", "eases", "nerve"];
+export async function handleScoreQuiz(request) {
+  let body;
+  try {
+    body = await readJson(request, 1024);
+  } catch {
+    return json({ ok: false, error: "bad_json" }, 400);
+  }
+  const answers = {};
+  for (const id of SCORED) {
+    const q = QUESTIONS.find((x) => x.id === id);
+    if (!q.options.some((o) => o.id === body?.[id])) {
+      return json({ ok: false, error: "bad_answer", field: id, allowed: q.options.map((o) => o.id) }, 400);
+    }
+    answers[id] = body[id];
+  }
+  const { type, addOn, scores } = scoreAnswers(answers);
+  return json({ ok: true, type, addOn, name: TYPES[type].name, scores });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/lead" && request.method === "POST") return handleLead(request, env);
     if (url.pathname === "/api/event" && request.method === "POST") return handleEvent(request, env);
+    if (url.pathname === "/api/score_quiz" && request.method === "POST") return handleScoreQuiz(request);
     if (url.pathname.startsWith("/api/")) return json({ ok: false, error: "not_found" }, 404);
     return env.ASSETS.fetch(request);
   },

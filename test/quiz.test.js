@@ -5,7 +5,7 @@ import {
   QUESTIONS, RED_FLAGS, TYPES, ROUTE_COPY, scoreAnswers, redFlagRoute, isComplete,
 } from "../public/js/quiz-data.js";
 import { FINE_PRINT } from "../public/js/fineprint.js";
-import { handleLead, handleEvent } from "../src/worker.js";
+import { handleLead, handleEvent, handleScoreQuiz } from "../src/worker.js";
 
 const base = { time_of_day: "varies", duration: "3m_1y", tried: "stretches" };
 const ans = (o) => ({ ...base, ...o });
@@ -140,4 +140,27 @@ test("event API rejects unknown events and drops extra props", async () => {
 test("every answer combination is complete and scores to a known type", () => {
   assert.equal(isComplete(good.answers), true);
   assert.equal(isComplete({ where: "low_back" }), false);
+});
+
+test("a C tie under 3 cannot happen with valid answers (under-3 rule is checked first anyway)", () => {
+  for (const where of ["low_back", "buttock", "thigh", "below_knee"])
+    for (const worse of ["sitting", "standing", "both", "neither"])
+      for (const eases of ["walking", "sitting", "nothing"])
+        for (const nerve of ["yes", "no", "not_sure"]) {
+          const { scores } = scoreAnswers({ where, worse, eases, nerve });
+          const top = Math.max(...Object.values(scores));
+          const tied = Object.keys(scores).filter((k) => scores[k] === top);
+          assert.ok(!(top < 3 && tied.length > 1 && tied.includes("C")), `${where}/${worse}/${eases}/${nerve}`);
+        }
+});
+
+test("score_quiz endpoint matches the shared cases and rejects bad answers", async () => {
+  const { cases } = JSON.parse(readFileSync(new URL("./fixtures/score_quiz_cases.json", import.meta.url), "utf8"));
+  for (const c of cases) {
+    const r = await (await handleScoreQuiz(req({ where: c.where, worse: c.worse, eases: c.eases, nerve: c.nerve }))).json();
+    assert.deepEqual([r.type, r.addOn], [c.type, c.addOn], c.note);
+  }
+  const bad = await handleScoreQuiz(req({ where: "below_knee", worse: "neither", eases: "not_sure", nerve: "no" }));
+  assert.equal(bad.status, 400);
+  assert.equal((await bad.json()).field, "eases");
 });

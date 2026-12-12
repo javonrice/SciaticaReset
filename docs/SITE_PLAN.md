@@ -43,6 +43,10 @@ Quiz start → email → $47 Reset. The site's only job is to turn a click from 
 - Events are anonymous (event name, question id, pattern). No email or answers in events.
 - No secrets in the repo. The repo is **public**, so keys only ever go in `wrangler secret put`.
 
+## score_quiz endpoint (site and voice agent)
+
+`POST /api/score_quiz` with `{ "where", "worse", "eases", "nerve" }` (quiz option ids) returns `{ ok, type, addOn, name, scores }`. Bad or missing answers return 400 with the field and the allowed values. Allowed values: where `low_back | buttock | thigh | below_knee`; worse `sitting | standing | both | neither`; eases `walking | sitting | nothing`; nerve `yes | no | not_sure`. No email or identity goes to this endpoint. The red-flag screen is not part of it: the agent screens first, as the site does. The live URL exists only after Javon approves deploying.
+
 ## Funnel events for Numbers
 
 `page_view → quiz_start → red_flag_stop (with route) | red_flag_clear → question_answered (×7) → email_submitted → result_view (with type, so Numbers can track the Mixed share) → cta_click`, then Stripe for purchases. Daily briefing can read: quiz starts, completion rate, email rate, red-flag stop rate, result → checkout click rate, by `utm_source`.
