@@ -1,0 +1,63 @@
+# SciaticaReset: site plan and stack choice
+
+Owner: Dev · Dec 12, 2026 · Status: draft for Hormozi Auditor review
+Source of truth: the kickoff plan ("The website", "CTAs and the funnel") and claims-and-standards.md v1.0.
+
+## The one number this moves
+
+Quiz start → email → $47 Reset. The site's only job is to turn a click from a video into a quiz result and a Reset sale. One page, one action.
+
+## Stack (recommended): Cloudflare + Stripe + Resend. $0 extra a month.
+
+| Job | Tool | Why | Cost |
+| --- | --- | --- | --- |
+| Site, quiz, API | Cloudflare Workers with static assets | sciaticareset.com is already on Javon's Cloudflare account. Fast, no server to babysit. | $0 (free tier: 100K requests a day) |
+| Leads and events | Cloudflare D1 (SQLite) | Keeps health answers in our own database, not a third-party form tool. | $0 (free tier) |
+| Routine videos for members | Cloudflare R2 | No egress fees. | $0 up to 10 GB |
+| Checkout: $47 Reset + $17 bump | Stripe Checkout | Stripe is already connected. Bump is a checkbox line item on the same page. | Stripe fees only (2.9% + 30¢) |
+| $297 Rebuild upsell | Stripe, one click after checkout | Card saved at the first checkout, charged on "Yes" with no re-entry. Biggest lever on cash per customer. | Stripe fees |
+| $29 Club | Stripe Billing subscription + Customer Portal | Portal gives one-click online cancel (ROSCA and state auto-renew laws). | Stripe fees (+0.7% Billing) |
+| Email | Resend, sending from mail.sciaticareset.com | Same setup as credigician.com. Inbound mail already forwards to Javon via Cloudflare. | $0 up to 3K emails a month |
+| Analytics | First-party events in D1 + Cloudflare Web Analytics | Cookieless. No health data ever leaves our systems. | $0 |
+| Ad pixels (later) | Meta / TikTok / Google | Pageview and purchase only. Never quiz answers, pattern, red-flag result or check-ins (FTC GoodRx and BetterHelp cases). | $0 |
+| Comment-to-DM | ManyChat (Instagram) | The plan's NERVE keyword flow needs it. | ~$15/mo Pro: **needs Javon's yes** when we get there |
+| Voice plan-check agent | ElevenLabs Agents | Already connected. Says it's an AI in the first line. | $0.08 a minute |
+
+**Considered and passed on:** Whop (checkout plus member area in one, but higher fees, its brand on our checkout, and less control of the one-click upsell); Lovable or a page builder (fast, but health answers sit in a third-party tool and the quiz logic is harder to test).
+
+## Pages
+
+1. **/ (quiz).** Headline, sub, one button, 20-second spine loop. 6 questions → red-flag screen → email with a separate unchecked health-data consent box → result. Built in this PR.
+2. **Result (same page).** "Not a diagnosis" line first, pattern name, 3-minute pattern video, free routine, then the $47 Reset with the guarantee and fine print under the button. Research links. Proof section empty until real results with permission.
+3. **/checkout** → Stripe Checkout ($47 + $17 bump checkbox).
+4. **/upgrade** → $297 Rebuild one-click (or 3 × $109), guarantee conditions shown in full next to the price. "No thanks" → $29 Club offer → member area.
+5. **/members** → magic-link login, the 21 routines for their pattern, each with its source, red-flag warning and "stop if it gets sharply worse" line.
+6. **Legal:** /privacy, /health-data-privacy (Consumer Health Data Privacy Policy, Washington MHMDA), /terms, /refunds, /club-terms. Linked from every page footer. ⚖️ Worth a lawyer's quick look before launch.
+
+## Rules baked into the code
+
+- Fine print from claims-and-standards.md Section 4 lives in one file (`public/js/fineprint.js`) and renders in the footer and under every buy button. A test fails if "bowel" or "now" go missing.
+- Red-flag screen comes before the email and the result. Any "yes" ends the quiz with the full warning: no email capture, no offer.
+- The server re-scores answers and ignores any pattern the browser sends.
+- Tests fail if banned phrases (cure, heal, fix, diagnose, "you have a…", etc.) or third-party tracker tags appear on the quiz page.
+- Events are anonymous (event name, question id, pattern). No email or answers in events.
+- No secrets in the repo. The repo is **public**, so keys only ever go in `wrangler secret put`.
+
+## Funnel events for Numbers
+
+`page_view → quiz_start → question_answered (×6) → red_flag_stop | red_flag_clear → email_submitted → result_view → cta_click`, then Stripe for purchases. Daily briefing can read: quiz starts, completion rate, email rate, red-flag stop rate, result → checkout click rate, by `utm_source`.
+
+## Build order (days 4 to 6 in the plan)
+
+1. Quiz and lead capture (this PR, not deployed).
+2. Legal pages, then Resend: result email with the free routine.
+3. Stripe Checkout in test mode: $47 + $17 bump, then the $297 one-click and the $29 Club.
+4. Member area and routine pages (needs Research and Program specs and Video Studio videos).
+5. Deploy to a preview URL for review. Going live on sciaticareset.com and live payments wait for Javon's yes.
+
+## Open items owned by other threads
+
+- Scoring weights and pattern copy: Research and Program to confirm with library source IDs.
+- Guarantee text, bump and upsell copy: Offer Architect, then Javon.
+- Pattern videos and the 20-second hero loop: Video Studio.
+- Red-flag bullets: Research and Program to add NICE source IDs.
