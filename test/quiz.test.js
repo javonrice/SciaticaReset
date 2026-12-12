@@ -164,3 +164,9 @@ test("score_quiz endpoint matches the shared cases and rejects bad answers", asy
   assert.equal(bad.status, 400);
   assert.equal((await bad.json()).field, "eases");
 });
+
+test("visible brand name is 'Sciatica Reset' (two words); domain stays sciaticareset", () => {
+  const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8").replace(/<!--[\s\S]*?-->/g, "");
+  assert.doesNotMatch(html.replace(/sciaticareset\.com/gi, ""), /SciaticaReset/);
+  assert.match(FINE_PRINT, /Sciatica Reset programs/);
+});
