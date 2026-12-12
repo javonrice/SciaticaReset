@@ -7,7 +7,7 @@ Source of truth: the kickoff plan ("The website", "CTAs and the funnel") and cla
 
 Quiz start → email → $47 Reset. The site's only job is to turn a click from a video into a quiz result and a Reset sale. One page, one action.
 
-## Stack (recommended): Cloudflare + Stripe + Resend. $0 extra a month for the site itself (ManyChat, about $39 a month, is separate and needs Javon's yes).
+## Stack (recommended): Cloudflare + Stripe + Resend. $0 extra a month for the site itself (ManyChat stays free until launch; Pro at about $39 a month needs Javon's yes then).
 
 | Job | Tool | Why | Cost |
 | --- | --- | --- | --- |
@@ -17,11 +17,11 @@ Quiz start → email → $47 Reset. The site's only job is to turn a click from 
 | Checkout: $47 Reset + $17 bump | Stripe Checkout | Stripe is already connected. Bump is a checkbox line item on the same page. | Stripe fees only (2.9% + 30¢) |
 | $297 Rebuild upsell | Stripe, one click after checkout | Card saved at the first checkout, charged on "Yes" with no re-entry. Biggest lever on cash per customer. | Stripe fees |
 | $29 Club | Stripe Billing subscription + Customer Portal | Portal gives one-click online cancel (ROSCA and state auto-renew laws). | Stripe fees (+0.7% Billing) |
-| Email | Resend, sending from mail.sciaticareset.com | Same setup as credigician.com. Inbound mail already forwards to Javon via Cloudflare. | $0 up to 3K emails a month |
+| Email | Resend, sending from mail.sciaticareset.com; footer address P.O. Box 2000, Arlington Heights, Illinois 60004 (CAN-SPAM, Javon Dec 12) | Same setup as credigician.com. Inbound mail already forwards to Javon via Cloudflare. | $0 up to 3K emails a month |
 | Analytics | First-party events in D1 + Cloudflare Web Analytics | Cookieless. No health data ever leaves our systems. | $0 |
 | Ad pixels (later) | Meta / TikTok / Google | Pageview and purchase only. Never quiz answers, pattern, red-flag result or check-ins (FTC GoodRx and BetterHelp cases). | $0 |
-| Comment-to-DM | ManyChat Pro (Instagram) | The plan's NERVE keyword flow needs it. Built by Funnel and AI Agent; Dev wires it. | About $39 a month at launch (Funnel's estimate, already reviewed): **needs Javon's yes** |
-| Voice plan-check agent | ElevenLabs Agents | Already connected. Says it's an AI in the first line. | $0.08 a minute |
+| Comment-to-DM | ManyChat (Instagram) | The plan's NERVE keyword flow needs it. Built by Funnel and AI Agent; Dev wires it. | Free plan for build and beta (Javon Dec 12); Pro, about $39 a month, at the day-14 launch, **confirm with Javon then** |
+| Voice plan-check agent | ElevenLabs Agents, web voice widget only (no phone number, Javon Dec 12) | Already connected. Says it's an AI in the first line. Embedded on the quiz result page and the plan-check landing page; calls our `/api/score_quiz`. | $0.08 a minute |
 
 **Considered and passed on:** Whop (checkout plus member area in one, but higher fees, its brand on our checkout, and less control of the one-click upsell); Lovable or a page builder (fast, but health answers sit in a third-party tool and the quiz logic is harder to test).
 
